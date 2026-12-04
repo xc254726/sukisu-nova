@@ -56,11 +56,12 @@ jobs:
         run: |
           set -eux
           mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a
-          # gh run download 保留 artifact 名作为目录
-          cp "$(find ../artifacts/ksud-aarch64-linux-android -type f -name ksud | head -1)" \
-            app/src/main/jniLibs/arm64-v8a/libksud.so
-          cp "$(find ../artifacts/ksud-armv7-linux-androideabi -type f -name ksud | head -1)" \
-            app/src/main/jniLibs/armeabi-v7a/libksud.so
+          echo "--- artifacts 树 ---"
+          find ../artifacts -type f | sort
+          A=$(find ../artifacts/ksud-aarch64-linux-android -type f | head -1)
+          B=$(find ../artifacts/ksud-armv7-linux-androideabi -type f | head -1)
+          cp "$A" app/src/main/jniLibs/arm64-v8a/libksud.so
+          cp "$B" app/src/main/jniLibs/armeabi-v7a/libksud.so
           chmod +x app/src/main/jniLibs/*/libksud.so
           ls -lh app/src/main/jniLibs/*/libksud.so
 
