@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.util.Base64
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,11 +27,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,6 +49,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -54,12 +62,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sukisu.nova.R
 import com.sukisu.nova.ui.navigation3.LocalNavigator
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
@@ -426,11 +440,22 @@ fun AutoInputScreen() {
         busy -> "处理中…"
         !status.hasRoot -> "没有拿到 root"
         !status.installed -> "尚未安装"
-        status.breaker -> "安全熔断：守护已暂停自启"
+        status.breaker -> "安全熔断已暂停"
         !status.enabled -> "已关闭"
         status.daemonRunning -> "监听中"
         !status.keeperRunning -> "正在恢复看护"
         else -> "待命"
+    }
+
+    val statusHint = when {
+        !loaded -> "正在和守护进程打招呼"
+        busy -> "正在写入配置，稍等一下"
+        !status.hasRoot -> "去管理器里给 chen 授权，回来会自动接上"
+        !status.installed -> "打开开关就会把脚本落到 /data/adb/auto_input"
+        status.breaker -> "上次开机动不动重启，守护先停一停"
+        !status.enabled -> "已停用，打开开关即可恢复"
+        status.daemonRunning -> "切到目标应用，输入框聚焦就会填"
+        else -> "守护在待命，切过去就会醒"
     }
 
     val labelOf: (String) -> String = { pkg ->
@@ -466,9 +491,19 @@ fun AutoInputScreen() {
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackBarHost) },
         topBar = {
             TopAppBar(
-                title = { Text("监听") },
+                title = {
+                    Column {
+                        Text("监听", fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "进入指定应用，自动把内容填进去",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = { navigator.pop() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
@@ -477,169 +512,197 @@ fun AutoInputScreen() {
                 actions = {
                     if (busy) {
                         CircularProgressIndicator(
-                            modifier = Modifier.padding(end = 16.dp).size(20.dp),
+                            modifier = Modifier.padding(end = 16.dp).size(18.dp),
+                            strokeWidth = 2.dp,
                         )
                     }
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackBarHost) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp,
+                start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                StatusCard(
+                HeroCard(
                     statusText = statusText,
+                    hint = statusHint,
+                    running = status.daemonRunning,
                     checked = status.installed && status.enabled && !status.breaker,
                     enabled = loaded && !busy && status.hasRoot,
+                    stats = "${config.pkgs.size} 个应用 · 延迟 ${config.delaySec}s · 间隔 ${config.minInterval}s",
                     onCheckedChange = toggle,
                 )
             }
 
             if (loaded && !status.hasRoot) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Outlined.Warning,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                "没有拿到 root shell。到管理器里给 chen 授权，本页会自动接上，不用退出。",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item { SectionTitle("监听的应用") }
+
+            if (config.pkgs.isEmpty()) {
+                item {
+                    EmptyCard(
+                        "还没选应用",
+                        "选中的应用在前台、输入框聚焦时，会把下面的内容自动填进去。",
+                    )
+                }
+            }
+
+            items(config.pkgs.size) { idx ->
+                val pkg = config.pkgs[idx]
+                val label = labelOf(pkg)
+                RowCard {
+                    LetterBadge(label)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            text = "没有拿到 root shell。请到管理器里给 chen 授权，授权后本页会自动接上，不用退出。",
-                            modifier = Modifier.padding(14.dp),
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            pkg,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    IconButton(onClick = {
+                        scope.launch { persist(config.copy(pkgs = config.pkgs - pkg)) }
+                    }) {
+                        Icon(
+                            Icons.Outlined.Delete,
+                            contentDescription = "移除",
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
 
             item {
-                SectionTitle("监听的应用")
-            }
-            if (config.pkgs.isEmpty()) {
-                item {
-                    Card {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                        .clickable { showAppPicker = true },
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp, horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(10.dp))
                         Text(
-                            "还没选监听应用。选中的应用在前台、且输入框聚焦时，会自动填入下面的内容。",
-                            modifier = Modifier.padding(14.dp),
-                            fontSize = 12.sp,
+                            "添加应用",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+
+            item { SectionTitle("填入什么") }
+
+            item {
+                RowCard(onClick = { showInputEditor = true }) {
+                    IconBadge(Icons.Outlined.Edit)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("要填入的内容", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            if (config.input.isBlank()) "还没填，点这里输入"
+                            else config.input.lineSequence().count { it.isNotBlank() }.let { "$it 行内容" },
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
-            }
-            items(config.pkgs.size) { idx ->
-                val pkg = config.pkgs[idx]
-                Card {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(labelOf(pkg), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                pkg,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        IconButton(onClick = {
-                            scope.launch { persist(config.copy(pkgs = config.pkgs - pkg)) }
-                        }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "移除", tint = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                }
-            }
-            item {
-                Card(modifier = Modifier.clickable { showAppPicker = true }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Spacer(Modifier.width(10.dp))
-                        Text("添加应用", fontSize = 14.sp)
-                    }
+                    ChevronRight()
                 }
             }
 
-            item { SectionTitle("输入内容") }
             item {
-                Card(modifier = Modifier.clickable { showInputEditor = true }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("要填入的内容", fontSize = 14.sp)
-                            Text(
-                                if (config.input.isBlank()) "还没填" else
-                                    config.input.lineSequence().count { it.isNotBlank() }.let { "$it 行" },
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                RowCard(onClick = { showScriptEditor = true }) {
+                    IconBadge(Icons.Outlined.Code)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("脚本路径", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            config.scriptPath.ifBlank { "没指定，就只填文字" },
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                }
-            }
-            item {
-                Card(modifier = Modifier.clickable { showScriptEditor = true }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("脚本路径", fontSize = 14.sp)
-                            Text(
-                                config.scriptPath.ifBlank { "没指定，就不跑脚本" },
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-            item {
-                Card(modifier = Modifier.clickable { runTest() }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("立即执行一次", fontSize = 14.sp)
-                        Spacer(Modifier.weight(1f))
-                        Text("跑一遍脚本 + 填入", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    ChevronRight()
                 }
             }
 
-            item { SectionTitle("参数") }
             item {
-                ParamRow("延迟（切过去后等几秒）", "${config.delaySec} 秒") {
-                    numberKind = NumberKind.Delay
+                RowCard(onClick = { runTest() }) {
+                    IconBadge(Icons.Outlined.PlayArrow)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("立即跑一次", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text("不用等切应用，直接验证脚本和填入", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    ChevronRight()
                 }
             }
+
+            item { SectionTitle("节奏") }
+
             item {
-                ParamRow("执行间隔下限", "${config.minInterval} 秒") {
-                    numberKind = NumberKind.Interval
-                }
+                ParamRow("切过去后等", "${config.delaySec} 秒") { numberKind = NumberKind.Delay }
             }
             item {
-                ParamRow("每条之间停顿", "${config.speedSec} 秒") {
-                    numberKind = NumberKind.Speed
-                }
+                ParamRow("每条之间停", "${config.speedSec} 秒") { numberKind = NumberKind.Speed }
+            }
+            item {
+                ParamRow("两次执行最少隔", "${config.minInterval} 秒") { numberKind = NumberKind.Interval }
             }
 
             item { SectionTitle("维护") }
+
             item {
-                Card(modifier = Modifier.clickable {
+                RowCard(onClick = {
                     scope.launch {
                         busy = true
                         withContext(Dispatchers.IO) { sh("sh $BIN_DIR/ensure.sh >/dev/null 2>&1") }
@@ -649,29 +712,45 @@ fun AutoInputScreen() {
                         snackBarHost.showSnackbar("已重启监听")
                     }
                 }) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Refresh, contentDescription = null)
-                        Spacer(Modifier.width(10.dp))
-                        Text("重启监听", fontSize = 14.sp)
+                    IconBadge(Icons.Outlined.Refresh)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("重启守护", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text("配置改了没生效时点一下", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    ChevronRight()
                 }
             }
+
             item {
-                Card(modifier = Modifier.clickable {
+                RowCard(onClick = {
                     scope.launch {
                         logText = withContext(Dispatchers.IO) { sh("sh $BIN_DIR/diag.sh 2>&1") }
                         showLog = true
                     }
                 }) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("诊断信息", fontSize = 14.sp)
+                    IconBadge(Icons.Outlined.Build)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("诊断信息", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text("看脚本、进程、配置有没有问题", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    ChevronRight()
                 }
             }
+
             item {
-                Card(modifier = Modifier.clickable { confirmRemove = true }) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("移除监听（清掉脚本和配置）", fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
+                RowCard(onClick = { confirmRemove = true }) {
+                    IconBadge(Icons.Outlined.Delete, tint = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "移除监听",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Text("清掉脚本、开机脚本和全部配置", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -719,9 +798,9 @@ fun AutoInputScreen() {
 
     numberKind?.let { kind ->
         val (title, current, min, max) = when (kind) {
-            NumberKind.Delay -> Quad("延迟（秒）", config.delaySec, 0, 120)
-            NumberKind.Speed -> Quad("每条之间停顿（秒）", config.speedSec, 1, 120)
-            NumberKind.Interval -> Quad("执行间隔下限（秒）", config.minInterval, 1, 3600)
+            NumberKind.Delay -> Quad("切过去后等几秒", config.delaySec, 0, 120)
+            NumberKind.Speed -> Quad("每条之间停几秒", config.speedSec, 1, 120)
+            NumberKind.Interval -> Quad("两次执行最少隔几秒", config.minInterval, 1, 3600)
         }
         NumberDialog(
             title = title,
@@ -786,63 +865,216 @@ private data class Quad(val title: String, val value: Int, val min: Int, val max
 
 private enum class NumberKind { Delay, Speed, Interval }
 
+/** 主卡：黑底白猫，跟桌面图标一套配色。 */
 @Composable
-private fun StatusCard(
+private fun HeroCard(
     statusText: String,
+    hint: String,
+    running: Boolean,
     checked: Boolean,
     enabled: Boolean,
+    stats: String,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        shape = RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(containerColor = CatInk),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "监听",
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+        Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_chen_face),
+                    contentDescription = null,
+                    modifier = Modifier.size(58.dp).clip(CircleShape),
+                    contentScale = ContentScale.Crop,
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    statusText,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                Spacer(Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (running) CatLive else CatIdle),
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            statusText,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(hint, fontSize = 11.sp, color = CatDim, lineHeight = 15.sp)
+                }
+                Switch(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange,
+                    enabled = enabled,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = CatInk,
+                        checkedTrackColor = Color(0xFFEDEDF2),
+                        uncheckedThumbColor = Color(0xFF8C8C95),
+                        uncheckedTrackColor = Color(0x33FFFFFF),
+                        uncheckedBorderColor = Color(0x66FFFFFF),
+                        disabledCheckedThumbColor = CatInk.copy(alpha = 0.4f),
+                        disabledCheckedTrackColor = Color(0xFFEDEDF2).copy(alpha = 0.4f),
+                        disabledUncheckedThumbColor = Color(0xFF8C8C95).copy(alpha = 0.35f),
+                        disabledUncheckedTrackColor = Color(0x1FFFFFFF),
+                        disabledUncheckedBorderColor = Color(0x33FFFFFF),
+                    ),
                 )
             }
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                enabled = enabled,
-            )
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                ) {
+                    Text(stats, fontSize = 10.sp, color = CatDim)
+                }
+                Spacer(Modifier.weight(1f))
+                PawDots()
+            }
         }
+    }
+}
+
+private val CatInk = Color(0xFF141418)
+private val CatDim = Color(0xFF9B9BA4)
+private val CatLive = Color(0xFF7BE4A4)
+private val CatIdle = Color(0xFF5A5A63)
+
+/** 右下角四个小点：猫爪垫，纯装饰。 */
+@Composable
+private fun PawDots() {
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Box(Modifier.size(3.dp).clip(CircleShape).background(CatDim.copy(alpha = 0.55f)))
+        Box(Modifier.size(4.dp).clip(CircleShape).background(CatDim.copy(alpha = 0.85f)))
+        Box(Modifier.size(4.dp).clip(CircleShape).background(CatDim.copy(alpha = 0.85f)))
+        Box(Modifier.size(3.dp).clip(CircleShape).background(CatDim.copy(alpha = 0.55f)))
     }
 }
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
-        text,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.primary,
+    Row(
+        modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(5.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun RowCard(
+    onClick: (() -> Unit)? = null,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun IconBadge(
+    icon: ImageVector,
+    tint: Color = MaterialTheme.colorScheme.primary,
+) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp), tint = tint)
+    }
+}
+
+/** 应用首字母圆片，比加载 icon 更轻。 */
+@Composable
+private fun LetterBadge(label: String) {
+    val ch = label.trim().firstOrNull()?.uppercase() ?: "?"
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            ch,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+    }
+}
+
+@Composable
+private fun ChevronRight() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        modifier = Modifier.size(18.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
     )
 }
 
 @Composable
+private fun EmptyCard(title: String, body: String) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(4.dp))
+            Text(body, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 16.sp)
+        }
+    }
+}
+
+@Composable
 private fun ParamRow(title: String, value: String, onClick: () -> Unit) {
-    Card(modifier = Modifier.clickable(onClick = onClick)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    RowCard(onClick = onClick) {
+        Text(title, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
         ) {
-            Text(title, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Text(value, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

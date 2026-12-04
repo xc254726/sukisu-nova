@@ -29,6 +29,7 @@ import java.security.SecureRandom
 import kotlinx.serialization.json.Json
 
 private const val SETTINGS_PREFS = "settings"
+private const val KEY_UI_DEFAULTS_ONCE = "ui_defaults_applied"
 private const val KEY_USE_SOFT_REBOOT = "soft_reboot"
 private const val KEY_AUTO_DELETE_MODULE_ZIP = "auto_delete_module_zip"
 private const val KEY_AUTO_DELETE_UPDATE_APK = "auto_delete_update_apk"
@@ -69,7 +70,20 @@ class SettingsRepositoryImpl : SettingsRepository {
     }
 
     private val prefs by lazy {
-        ksuApp.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
+        ksuApp.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE).also { p ->
+            // 外观默认值：悬浮底栏 + 顶/底栏模糊 + 液态玻璃 + 角标，开箱即是成品样子。
+            // 只同步一次，之后用户自己改了就以用户的为准。
+            if (!p.getBoolean(KEY_UI_DEFAULTS_ONCE, false)) {
+                p.edit {
+                    putBoolean("enable_blur", true)
+                    putBoolean("enable_progressive_blur", true)
+                    putBoolean("enable_floating_bottom_bar", true)
+                    putBoolean("enable_floating_bottom_bar_blur", true)
+                    putBoolean("enable_navigation_badge", true)
+                    putBoolean(KEY_UI_DEFAULTS_ONCE, true)
+                }
+            }
+        }
     }
 
     // Imported credentials may contain refresh secrets. Keep their original
@@ -410,19 +424,19 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putInt("pager_interception_mode", value.coerceIn(0, 2)) }
 
     override var enableBlur: Boolean
-        get() = prefs.getBoolean("enable_blur", false)
+        get() = prefs.getBoolean("enable_blur", true)
         set(value) = prefs.edit { putBoolean("enable_blur", value) }
 
     override var enableProgressiveBlur: Boolean
-        get() = prefs.getBoolean("enable_progressive_blur", false)
+        get() = prefs.getBoolean("enable_progressive_blur", true)
         set(value) = prefs.edit { putBoolean("enable_progressive_blur", value) }
 
     override var enableFloatingBottomBar: Boolean
-        get() = prefs.getBoolean("enable_floating_bottom_bar", false)
+        get() = prefs.getBoolean("enable_floating_bottom_bar", true)
         set(value) = prefs.edit { putBoolean("enable_floating_bottom_bar", value) }
 
     override var enableFloatingBottomBarBlur: Boolean
-        get() = prefs.getBoolean("enable_floating_bottom_bar_blur", false)
+        get() = prefs.getBoolean("enable_floating_bottom_bar_blur", true)
         set(value) = prefs.edit { putBoolean("enable_floating_bottom_bar_blur", value) }
 
     override var enableNavigationBadge: Boolean
