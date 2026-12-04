@@ -163,10 +163,13 @@ jobs:
       - name: Setup Android SDK
         run: |
           set -eux
-          echo "y" | sudo "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          sudo "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;${SDK_PLATFORM}" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_VERSION}"
+          SDKM="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          echo "y" | sudo "$SDKM" --licenses >/dev/null || true
+          # 镜像自带的 sdkmanager 解析不了 platform 37 的新仓库索引，
+          # 只手动装 NDK；platform / build-tools 交给 AGP 自己下载。
+          sudo "$SDKM" "ndk;${NDK_VERSION}"
           echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          ls "${ANDROID_HOME}/ndk/"
 
       - name: Copy ksud into jniLibs
         working-directory: ./manager
