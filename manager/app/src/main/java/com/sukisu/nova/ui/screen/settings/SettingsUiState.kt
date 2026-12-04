@@ -260,4 +260,5 @@ data class SettingsScreenActions(
     val onOpenExtensions: () -> Unit,
     val onOpenBuiltinZygisk: () -> Unit,
     val onOpenAutoInput: () -> Unit,
+    val onOpenLicense: () -> Unit,
 )

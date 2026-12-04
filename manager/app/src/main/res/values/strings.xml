@@ -1758,5 +1758,7 @@
     <string name="builtin_zygisk_opt_lsplt">Use LSPLT for PLT hooks</string>
     <string name="builtin_zygisk_opt_lsplt_summary">Off uses ByteHook, on uses LSPLT.</string>
     <string name="autoinput_title">Auto Input</string>
+    <string name="license_title">License</string>
+    <string name="license_entry_summary">Activate a card key and check the expiry</string>
     <string name="autoinput_entry_summary">Auto-fill text when a target app is focused</string>
 </resources>

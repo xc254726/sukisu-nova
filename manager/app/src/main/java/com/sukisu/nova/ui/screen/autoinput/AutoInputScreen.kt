@@ -940,25 +940,24 @@ private fun HeroCard(
                     Text(stats, fontSize = 10.sp, color = CatDim)
                 }
                 Spacer(Modifier.weight(1f))
-                PawDots()
+                AccentBars()
             }
         }
     }
 }
 
-private val CatInk = Color(0xFF141418)
-private val CatDim = Color(0xFF9B9BA4)
-private val CatLive = Color(0xFF7BE4A4)
-private val CatIdle = Color(0xFF5A5A63)
+private val CatInk = Color(0xFF0A0B0E)
+private val CatDim = Color(0xFF9AA0AC)
+private val CatLive = Color(0xFF8FB8FF)
+private val CatIdle = Color(0xFF5A6070)
 
-/** 右下角四个小点：猫爪垫，纯装饰。 */
+/** 右下角三根渐隐竖条：跟新图标的冷光边缘一个调子。 */
 @Composable
-private fun PawDots() {
+private fun AccentBars() {
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Box(Modifier.size(3.dp).clip(CircleShape).background(CatDim.copy(alpha = 0.55f)))
-        Box(Modifier.size(4.dp).clip(CircleShape).background(CatDim.copy(alpha = 0.85f)))
-        Box(Modifier.size(4.dp).clip(CircleShape).background(CatDim.copy(alpha = 0.85f)))
-        Box(Modifier.size(3.dp).clip(CircleShape).background(CatDim.copy(alpha = 0.55f)))
+        Box(Modifier.width(2.dp).height(6.dp).clip(RoundedCornerShape(1.dp)).background(CatDim.copy(alpha = 0.35f)))
+        Box(Modifier.width(2.dp).height(10.dp).clip(RoundedCornerShape(1.dp)).background(CatLive.copy(alpha = 0.85f)))
+        Box(Modifier.width(2.dp).height(7.dp).clip(RoundedCornerShape(1.dp)).background(CatDim.copy(alpha = 0.5f)))
     }
 }
 
