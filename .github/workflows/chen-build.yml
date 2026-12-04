@@ -86,9 +86,11 @@ jobs:
         include:
           - target: aarch64-linux-android
             abi: arm64-v8a
+            arch: aarch64
             api: 26
           - target: armv7-linux-androideabi
             abi: armeabi-v7a
+            arch: arm
             api: 26
     steps:
       - uses: actions/checkout@v4
@@ -104,7 +106,7 @@ jobs:
         run: |
           set -eux
           ls -l lkm
-          dest="userspace/ksud/bin/${{ matrix.abi == 'arm64-v8a' && 'aarch64' || 'arm' }}"
+          dest="userspace/ksud/bin/${{ matrix.arch }}"
           cp lkm/*_kernelsu.ko "$dest"/
           ls -l "$dest"
 
@@ -124,6 +126,12 @@ jobs:
         run: |
           set -eux
           source .github/scripts/setup-rust-build.sh "${{ matrix.target }}" "${{ matrix.api }}"
+          # 1) 先编 ksuinit：修补 boot 时 ksud 要从内嵌资源里取它
+          cargo build --target "${{ matrix.target }}" --release -p ksuinit
+          cp "target/${{ matrix.target }}/release/ksuinit" \
+            "userspace/ksud/bin/${{ matrix.arch }}/ksuinit"
+          ls -lh "userspace/ksud/bin/${{ matrix.arch }}/"
+          # 2) 再编 ksud，此时 bin/<arch>/ 里已经有 *.ko 和 ksuinit
           cargo build --target "${{ matrix.target }}" --release \
             --manifest-path ./userspace/ksud/Cargo.toml
           mkdir -p artifacts
