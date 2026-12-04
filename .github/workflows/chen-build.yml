@@ -1,0 +1,258 @@
+name: Build chen
+
+# 二改版构建：LKM + ksud + Manager APK
+# 与上游的区别：不依赖自建 Forgejo runner / /ci 卷，全部在 GitHub 公共 runner 上跑。
+
+on:
+  workflow_dispatch:
+    inputs:
+      kmi_list:
+        description: '要构建的 KMI，逗号分隔'
+        required: false
+        default: 'android15-6.6,android16-6.12'
+  push:
+    tags:
+      - 'v*'
+
+env:
+  KSU_PACKAGE_NAME: com.chen
+  KSU_EXPECTED_SIZE: '0x321'
+  KSU_EXPECTED_HASH: '352c382bc754804e81a77dfc31ff80f3759856b82ef3d494ab7314844a4219e8'
+  NDK_VERSION: '29.0.14206865'
+  SDK_PLATFORM: 'android-37'
+  BUILD_TOOLS: '37.0.0'
+  DDK_RELEASE: '20260828'
+
+jobs:
+  # ------------------------------------------------------------
+  # 1. 内核模块（按 KMI 矩阵）
+  # ------------------------------------------------------------
+  lkm:
+    name: LKM ${{ matrix.kmi }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kmi: ${{ fromJson(format('["{0}"]', replace(inputs.kmi_list || 'android15-6.6,android16-6.12', ',', '","'))) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pull DDK image
+        run: docker pull "ghcr.io/ylarod/ddk-min:${{ matrix.kmi }}-${{ env.DDK_RELEASE }}"
+
+      - name: Build kernelsu.ko
+        run: |
+          set -eux
+          docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE:/work" \
+            -w /work/kernel \
+            "ghcr.io/ylarod/ddk-min:${{ matrix.kmi }}-${{ env.DDK_RELEASE }}" \
+            bash -lc "make -j\$(nproc) CONFIG_KSU=m CONFIG_KPM=y CC=clang \
+              KSU_PACKAGE_NAME=${KSU_PACKAGE_NAME} \
+              KSU_EXPECTED_SIZE=${KSU_EXPECTED_SIZE} \
+              KSU_EXPECTED_HASH=${KSU_EXPECTED_HASH}"
+
+      - name: Strip and collect
+        run: |
+          set -eux
+          sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+          mkdir -p out
+          cp kernel/kernelsu.ko "out/${{ matrix.kmi }}_kernelsu.ko"
+          ls -lh "out/${{ matrix.kmi }}_kernelsu.ko"
+          # 确认编出来的模块认的是我们的包名和证书
+          strings "out/${{ matrix.kmi }}_kernelsu.ko" | grep -F "com.chen" >/dev/null \
+            && echo "package name OK"
+          strings "out/${{ matrix.kmi }}_kernelsu.ko" | grep -Fi "$KSU_EXPECTED_HASH" >/dev/null \
+            && echo "cert hash OK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lkm-${{ matrix.kmi }}
+          path: out/${{ matrix.kmi }}_kernelsu.ko
+          if-no-files-found: error
+
+  # ------------------------------------------------------------
+  # 2. ksud（把 LKM 嵌进去，这样 manager 里能直接安装模块）
+  # ------------------------------------------------------------
+  ksud:
+    name: ksud ${{ matrix.target }}
+    needs: [lkm]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-linux-android
+            abi: arm64-v8a
+            api: 26
+          - target: armv7-linux-androideabi
+            abi: armeabi-v7a
+            api: 26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download LKM
+        uses: actions/download-artifact@v4
+        with:
+          pattern: 'lkm-*'
+          path: lkm
+          merge-multiple: true
+
+      - name: Embed LKM into ksud assets
+        run: |
+          set -eux
+          ls -l lkm
+          dest="userspace/ksud/bin/${{ matrix.abi == 'arm64-v8a' && 'aarch64' || 'arm' }}"
+          cp lkm/*_kernelsu.ko "$dest"/
+          ls -l "$dest"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Setup Android NDK
+        run: |
+          set -eux
+          echo "y" | sudo "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          sudo "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          set -eux
+          source .github/scripts/setup-rust-build.sh "${{ matrix.target }}" "${{ matrix.api }}"
+          cargo build --target "${{ matrix.target }}" --release \
+            --manifest-path ./userspace/ksud/Cargo.toml
+          mkdir -p artifacts
+          cp "target/${{ matrix.target }}/release/ksud" "artifacts/ksud-${{ matrix.target }}"
+          ls -lh "artifacts/ksud-${{ matrix.target }}"
+          file "artifacts/ksud-${{ matrix.target }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ksud-${{ matrix.target }}
+          path: artifacts/ksud-${{ matrix.target }}
+          if-no-files-found: error
+
+  # ------------------------------------------------------------
+  # 3. Manager APK
+  # ------------------------------------------------------------
+  manager:
+    name: Manager APK
+    needs: [ksud]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download ksud binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: 'ksud-*'
+          path: artifacts
+          merge-multiple: true
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        run: |
+          set -eux
+          echo "y" | sudo "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          sudo "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;${SDK_PLATFORM}" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Copy ksud into jniLibs
+        working-directory: ./manager
+        run: |
+          set -eux
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a
+          cp ../artifacts/ksud-aarch64-linux-android app/src/main/jniLibs/arm64-v8a/libksud.so
+          cp ../artifacts/ksud-armv7-linux-androideabi app/src/main/jniLibs/armeabi-v7a/libksud.so
+          chmod +x app/src/main/jniLibs/*/libksud.so
+          ls -lh app/src/main/jniLibs/*/libksud.so
+
+      - name: Write signing config
+        working-directory: ./manager
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -eux
+          echo "$KEYSTORE_B64" | base64 -d > key.jks
+          {
+            echo "KEYSTORE_FILE=key.jks"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+          } >> gradle.properties
+          ls -l key.jks
+
+      - name: Build APK
+        working-directory: ./manager
+        run: |
+          set -eux
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          find app/build/outputs/apk -name '*.apk' -exec ls -lh {} \;
+
+      - name: Verify signature matches kernel
+        run: |
+          set -eux
+          APK=$(find manager/app/build/outputs/apk -name '*release*.apk' | head -1)
+          CERT=$(apksigner verify --print-certs "$APK" | grep -i 'certificate SHA-256' | awk -F': ' '{print $2}' | tr -d ' ' | tr 'A-Z' 'a-z')
+          echo "APK cert sha256 : $CERT"
+          echo "Kernel expects  : $KSU_EXPECTED_HASH"
+          test "$CERT" = "$KSU_EXPECTED_HASH" && echo "证书一致 ✓"
+          "${ANDROID_HOME}/build-tools/${BUILD_TOOLS}/aapt2" dump packagename "$APK" 2>/dev/null || \
+            "${ANDROID_HOME}/build-tools/${BUILD_TOOLS}/aapt" dump packagename "$APK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chen-manager-apk
+          path: manager/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+  # ------------------------------------------------------------
+  # 4. 汇总（打 tag 时自动发 Release）
+  # ------------------------------------------------------------
+  assemble:
+    name: Assemble
+    needs: [lkm, manager]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'lkm-*'
+          path: release
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chen-manager-apk
+          path: apk
+
+      - name: Collect
+        run: |
+          set -eux
+          mkdir -p release
+          cp apk/*.apk release/ || true
+          ls -lh release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chen-release
+          path: release/*
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*
+          draft: false
