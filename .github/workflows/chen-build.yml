@@ -33,7 +33,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kmi: ${{ fromJson(format('["{0}"]', replace(inputs.kmi_list || 'android15-6.6,android16-6.12', ',', '","'))) }}
+        kmi:
+          - android15-6.6
+          - android16-6.12
     steps:
       - uses: actions/checkout@v4
 
