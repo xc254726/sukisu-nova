@@ -241,6 +241,8 @@ jobs:
     name: Assemble
     needs: [lkm, manager]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -249,14 +251,12 @@ jobs:
           merge-multiple: true
       - uses: actions/download-artifact@v4
         with:
-          pattern: chen-manager-apk
-          path: apk
+          name: chen-manager-apk
+          path: release
 
       - name: Collect
         run: |
           set -eux
-          mkdir -p release
-          cp apk/*.apk release/ || true
           ls -lh release
 
       - uses: actions/upload-artifact@v4
