@@ -210,13 +210,23 @@ jobs:
       - name: Verify signature matches kernel
         run: |
           set -eux
-          APK=$(find manager/app/build/outputs/apk -name '*release*.apk' | head -1)
-          CERT=$(apksigner verify --print-certs "$APK" | grep -i 'certificate SHA-256' | awk -F': ' '{print $2}' | tr -d ' ' | tr 'A-Z' 'a-z')
+          APK=$(find manager/app/build/outputs/apk/release -name '*.apk' | head -1)
+          APKSIGNER="${ANDROID_HOME}/build-tools/${BUILD_TOOLS}/apksigner"
+          [ -x "$APKSIGNER" ] || APKSIGNER="apksigner"
+          echo "--- apksigner 原始输出 ---"
+          "$APKSIGNER" verify --print-certs "$APK"
+          CERT=$("$APKSIGNER" verify --print-certs "$APK" \
+            | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 \
+            | tr -d ':\r ' | tr 'A-Z' 'a-z')
           echo "APK cert sha256 : $CERT"
           echo "Kernel expects  : $KSU_EXPECTED_HASH"
-          test "$CERT" = "$KSU_EXPECTED_HASH" && echo "证书一致 ✓"
-          "${ANDROID_HOME}/build-tools/${BUILD_TOOLS}/aapt2" dump packagename "$APK" 2>/dev/null || \
-            "${ANDROID_HOME}/build-tools/${BUILD_TOOLS}/aapt" dump packagename "$APK"
+          if [ "$CERT" != "$KSU_EXPECTED_HASH" ]; then
+            echo "::error::APK 签名与内核期望值不一致，装上也拿不到 root"
+            exit 1
+          fi
+          echo "证书一致 ✓"
+          echo "--- 包名 ---"
+          "${ANDROID_HOME}/build-tools/${BUILD_TOOLS}/aapt2" dump packagename "$APK"
 
       - uses: actions/upload-artifact@v4
         with:
