@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LayersClear
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Extension
@@ -214,6 +215,19 @@ fun SettingPagerMiuix(
                             .fillMaxWidth(),
                         colors = backgroundAwareCardColors(),
                     ) {
+                        ArrowPreference(
+                            title = stringResource(id = R.string.autoinput_title),
+                            summary = stringResource(id = R.string.autoinput_entry_summary),
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.Edit,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = stringResource(id = R.string.autoinput_title),
+                                    tint = colorScheme.onBackground
+                                )
+                            },
+                            onClick = actions.onOpenAutoInput
+                        )
                         OverlayDropdownPreference(
                             title = customText(CustomTextKey.SETTING_UI_MODE),
                             summary = stringResource(id = R.string.settings_ui_mode_summary),

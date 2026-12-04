@@ -90,6 +90,7 @@ fun SettingPager(
         onOpenSusfsConfig = { navigator.push(Route.SuSFS()) },
         onOpenExtensions = { navigator.push(Route.Extensions) },
         onOpenBuiltinZygisk = { navigator.push(Route.BuiltinZygisk) },
+        onOpenAutoInput = { navigator.push(Route.AutoInput) },
     )
 
     when (LocalUiMode.current) {

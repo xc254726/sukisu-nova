@@ -1757,4 +1757,6 @@
     <string name="builtin_zygisk_opt_custom_linker_summary">Load modules with the built-in ELF loader so they never enter the system linker\'s solist. Falls back to the system linker if a module cannot be loaded.</string>
     <string name="builtin_zygisk_opt_lsplt">Use LSPLT for PLT hooks</string>
     <string name="builtin_zygisk_opt_lsplt_summary">Off uses ByteHook, on uses LSPLT.</string>
+    <string name="autoinput_title">Auto Input</string>
+    <string name="autoinput_entry_summary">Auto-fill text when a target app is focused</string>
 </resources>

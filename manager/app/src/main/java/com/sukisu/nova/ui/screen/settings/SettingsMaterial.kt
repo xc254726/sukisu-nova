@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Adb
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.DisplaySettings
@@ -176,6 +177,17 @@ fun SettingPagerMaterial(
             SegmentedColumn(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
                 content = buildList {
+                    add {
+                        SegmentedListItem(
+                            onClick = actions.onOpenAutoInput,
+                            headlineContent = { Text(stringResource(id = R.string.autoinput_title)) },
+                            supportingContent = { Text(stringResource(id = R.string.autoinput_entry_summary)) },
+                            leadingContent = { IconTile(Icons.Filled.Edit, stringResource(id = R.string.autoinput_title)) },
+                            trailingContent = {
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                            },
+                        )
+                    }
                     add {
                         SegmentedDropdownItem(
                             icon = Icons.Filled.DisplaySettings,

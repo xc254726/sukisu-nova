@@ -182,6 +182,10 @@ sealed interface Route : NavKey, Parcelable {
     @Serializable
     data object Extensions : Route
 
+    @Parcelize
+    @Serializable
+    data object AutoInput : Route
+
     
     @Parcelize
     @Serializable

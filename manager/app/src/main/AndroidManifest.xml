@@ -53,6 +53,7 @@
         tools:targetApi="R">
         <activity
             android:name=".ui.MainActivity"
+            android:label=""
             android:exported="true"
             android:enabled="true"
             android:theme="@style/Theme.KernelSU.Starting"
@@ -150,6 +151,7 @@
             </intent-filter>
         </activity>
         <activity-alias
+            android:label=""
             android:name=".ui.MainActivityAliasDefault"
             android:targetActivity=".ui.MainActivity"
             android:exported="true"
@@ -162,6 +164,7 @@
         </activity-alias>
         <!-- 切换图标 -->
         <activity-alias
+            android:label=""
             android:name=".ui.MainActivityAlias"
             android:targetActivity=".ui.MainActivity"
             android:exported="true"
@@ -176,6 +179,7 @@
 
         <!-- 切换图标：SukiSU 标志 -->
         <activity-alias
+            android:label=""
             android:name=".ui.MainActivityAliasLogo"
             android:targetActivity=".ui.MainActivity"
             android:exported="true"
@@ -190,6 +194,7 @@
 
         <!-- 切换图标：SukiSU 线稿 -->
         <activity-alias
+            android:label=""
             android:name=".ui.MainActivityAliasZako"
             android:targetActivity=".ui.MainActivity"
             android:exported="true"
@@ -203,6 +208,7 @@
         </activity-alias>
 
         <activity-alias
+            android:label=""
             android:name=".ui.MainActivityAliasDefaultStatic"
             android:targetActivity=".ui.MainActivity"
             android:exported="true"
@@ -215,6 +221,7 @@
         </activity-alias>
 
         <activity-alias
+            android:label=""
             android:name=".ui.MainActivityAliasStatic"
             android:targetActivity=".ui.MainActivity"
             android:exported="true"
@@ -227,6 +234,7 @@
         </activity-alias>
 
         <activity-alias
+            android:label=""
             android:name=".ui.MainActivityAliasLogoStatic"
             android:targetActivity=".ui.MainActivity"
             android:exported="true"
@@ -239,6 +247,7 @@
         </activity-alias>
 
         <activity-alias
+            android:label=""
             android:name=".ui.MainActivityAliasZakoStatic"
             android:targetActivity=".ui.MainActivity"
             android:exported="true"
