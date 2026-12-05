@@ -115,6 +115,7 @@ import com.sukisu.nova.ui.screen.extensions.VersionSpoofScreen
 import com.sukisu.nova.ui.screen.executemoduleaction.ExecuteModuleActionScreen
 import com.sukisu.nova.ui.screen.autoinput.AutoInputScreen
 import com.sukisu.nova.ui.screen.flash.FlashScreen
+import com.sukisu.nova.ui.screen.filemanager.FileManagerScreen
 import com.sukisu.nova.ui.screen.home.HomePager
 import com.sukisu.nova.ui.screen.install.InstallScreen
 import com.sukisu.nova.ui.screen.kernelmodules.KernelModulesScreen
@@ -730,7 +731,10 @@ fun MainScreen(
                         0 -> if (contentReady || isCurrentPage) HomePager(navController, bottomInnerPadding, isCurrentPage)
                         1 -> if (contentReady || isCurrentPage) SuperUserPager(navController, bottomInnerPadding, isCurrentPage)
                         2 -> if (contentReady || isCurrentPage) ModulePager(bottomInnerPadding, isCurrentPage)
-                        3 -> if (contentReady || isCurrentPage) SettingPager(navController, bottomInnerPadding, isCurrentPage)
+                        3 -> if (contentReady || isCurrentPage) {
+                            FileManagerScreen(bottomPadding = bottomInnerPadding, isTab = true)
+                        }
+                        4 -> if (contentReady || isCurrentPage) SettingPager(navController, bottomInnerPadding, isCurrentPage)
                     }
                 }
             }

@@ -83,6 +83,7 @@ enum class CustomTextKey(
     PAGE_HOME("page.home", R.string.home, R.string.home, CustomTextGroup.PAGE_MAIN),
     PAGE_SUPERUSER("page.superuser", R.string.superuser, R.string.superuser, CustomTextGroup.PAGE_MAIN),
     PAGE_MODULES("page.modules", R.string.module, R.string.module, CustomTextGroup.PAGE_MAIN),
+    PAGE_FILES("page.files", R.string.files, R.string.files, CustomTextGroup.PAGE_MAIN),
     PAGE_SETTINGS("page.settings", R.string.settings, R.string.settings, CustomTextGroup.PAGE_MAIN),
 
     // 功能與設定頁面抬頭 (排除偽裝與隱藏)
