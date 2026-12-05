@@ -17,11 +17,15 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -74,16 +78,17 @@ public class GateActivity extends Activity {
     private static final String TARGET = "com.sukisu.nova.ui.MainActivity";
 
     // 配色：冷灰渐变底 + 深藏青强调（呼应白猫图标的深色包）
-    private static final int INK = 0xFF1B1B26;
-    private static final int GREY = 0xFF8A8A96;
-    private static final int GREY2 = 0xFF6E6E7A;
-    private static final int BG_TOP = 0xFFF1F1F6;
-    private static final int BG_BOT = 0xFFE6E6EF;
+    private static final int INK = 0xFF16171F;
+    private static final int GREY = 0xFF8B8C99;
+    private static final int GREY2 = 0xFF6B6C7A;
+    private static final int BG_TOP = 0xFFF7F8FC;
+    private static final int BG_BOT = 0xFFE9EBF4;
     private static final int ACCENT = 0xFF2F3247;
     private static final int ACCENT2 = 0xFF454A66;
     private static final int ACCENT_DARK = 0xFF23253A;
-    private static final int INPUT_BG = 0xFFF4F4F9;
-    private static final int INPUT_BORDER = 0xFFE3E3EA;
+    private static final int INPUT_BG = 0xFFF5F6FA;
+    private static final int INPUT_BORDER = 0xFFE6E7F0;
+    private static final int CARD_BORDER = 0xFFEDEEF5;
     private static final int ERROR = 0xFFD23B3B;
 
     private EditText input;
@@ -113,6 +118,7 @@ public class GateActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        applySystemBars();
         setContentView(buildUi());
 
         String saved = storedKey(this);
@@ -128,6 +134,37 @@ public class GateActivity extends Activity {
         }
     }
 
+    /**
+     * 背景铺到状态栏/导航栏下面，并把两条系统栏的图标切成深色。
+     * 不这么处理时：浅色页面上状态栏是白字（几乎看不见）、手势条下面还会多一条灰带。
+     */
+    private void applySystemBars() {
+        Window window = getWindow();
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        // 渐变画在窗口上，才能一路铺到状态栏和手势条下面（画在根布局上会被 insets 截断）
+        window.setBackgroundDrawable(new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG_TOP, BG_BOT}));
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false);
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(mask, mask);
+            }
+        } else {
+            int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            window.getDecorView().setSystemUiVisibility(flags);
+        }
+    }
+
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
     }
@@ -136,10 +173,7 @@ public class GateActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setBackground(new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG_TOP, BG_BOT}));
-        root.setPadding(dp(28), dp(28), dp(28), dp(28));
-        root.setMinimumHeight(getResources().getDisplayMetrics().heightPixels);
+        root.setPadding(dp(24), dp(12), dp(24), dp(12));
 
         // 圆形头像：白色圆盘 + 阴影托底，内嵌圆形裁切的应用图标
         FrameLayout avatarWrap = new FrameLayout(this);
@@ -147,13 +181,13 @@ public class GateActivity extends Activity {
         plate.setShape(GradientDrawable.OVAL);
         plate.setColor(Color.WHITE);
         avatarWrap.setBackground(plate);
-        avatarWrap.setElevation(dp(10));
+        avatarWrap.setElevation(dp(8));
         avatarWrap.setPadding(dp(6), dp(6), dp(6), dp(6));
 
         ImageView avatar = new ImageView(this);
         try {
             Drawable drawable = getPackageManager().getApplicationIcon(getPackageName());
-            int px = dp(100);
+            int px = dp(96);
             Bitmap src = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
             Canvas iconCanvas = new Canvas(src);
             drawable.setBounds(0, 0, px, px);
@@ -162,19 +196,19 @@ public class GateActivity extends Activity {
         } catch (Exception e) {
             avatar.setBackground(circleDrawable(INK));
         }
-        avatarWrap.addView(avatar, new FrameLayout.LayoutParams(dp(100), dp(100)));
-        root.addView(avatarWrap, new LinearLayout.LayoutParams(dp(112), dp(112)));
+        avatarWrap.addView(avatar, new FrameLayout.LayoutParams(dp(96), dp(96)));
+        root.addView(avatarWrap, new LinearLayout.LayoutParams(dp(108), dp(108)));
 
         // 标题
         TextView title = new TextView(this);
         title.setText("chen");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 36);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
         title.setTextColor(INK);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        title.setLetterSpacing(0.05f);
+        title.setLetterSpacing(0.04f);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tlp.topMargin = dp(22);
+        tlp.topMargin = dp(20);
         root.addView(title, tlp);
 
         // 副标题
@@ -182,6 +216,7 @@ public class GateActivity extends Activity {
         sub.setText("输入卡密以继续使用");
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         sub.setTextColor(GREY);
+        sub.setLetterSpacing(0.02f);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         slp.topMargin = dp(8);
@@ -190,12 +225,12 @@ public class GateActivity extends Activity {
         // 白色卡片
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundDrawable(Color.WHITE, dp(28), 0));
-        card.setElevation(dp(10));
-        card.setPadding(dp(24), dp(24), dp(24), dp(24));
+        card.setBackground(roundDrawable(Color.WHITE, dp(26), CARD_BORDER));
+        card.setElevation(dp(6));
+        card.setPadding(dp(22), dp(22), dp(22), dp(22));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = dp(32);
+        clp.topMargin = dp(26);
         root.addView(card, clp);
 
         TextView label = new TextView(this);
@@ -209,15 +244,17 @@ public class GateActivity extends Activity {
         input.setHint("输入卡密");
         input.setHintTextColor(0xFFB6B6C2);
         input.setSingleLine(true);
-        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         input.setTextColor(INK);
         input.setTypeface(Typeface.MONOSPACE);
+        input.setLetterSpacing(0.06f);
+        input.setGravity(Gravity.CENTER_VERTICAL);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
         input.setImeOptions(EditorInfo.IME_ACTION_GO);
         input.setBackground(inputDrawable());
-        input.setPadding(dp(16), dp(14), dp(16), dp(14));
+        input.setPadding(dp(16), 0, dp(16), 0);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(54));
         ilp.topMargin = dp(10);
         card.addView(input, ilp);
 
@@ -447,10 +484,12 @@ public class GateActivity extends Activity {
         TextView device = new TextView(this);
         final String deviceCode = DeviceCode.get(this);
         device.setText("设备码  " + deviceCode + "  ·  点按复制");
-        device.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        device.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         device.setTextColor(GREY);
+        device.setLetterSpacing(0.03f);
         device.setGravity(Gravity.CENTER);
-        device.setPadding(dp(10), dp(8), dp(10), dp(8));
+        device.setBackground(roundDrawable(0x8CFFFFFF, dp(14), 0xFFEDEEF5));
+        device.setPadding(dp(14), dp(9), dp(14), dp(9));
         device.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -461,15 +500,33 @@ public class GateActivity extends Activity {
         });
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        dlp.topMargin = dp(22);
+        dlp.topMargin = dp(24);
         root.addView(device, dlp);
 
         // 付款面板展开后页面会变高：套一层滚动容器，二维码才不会被屏幕裁掉
         scroller = new ScrollView(this);
         scroller.setFillViewport(true);
+        scroller.setClipToPadding(false);
         scroller.setVerticalScrollBarEnabled(false);
         scroller.addView(root, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        // 边到边之后自己补状态栏 / 手势条 / 键盘的内边距，四周才不会出现色带
+        scroller.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top;
+            int bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                top = bars.top;
+                bottom = Math.max(bars.bottom, insets.getInsets(WindowInsets.Type.ime()).bottom);
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(0, top + dp(10), 0, bottom + dp(10));
+            return insets;
+        });
+        scroller.requestApplyInsets();
         return scroller;
     }
 
@@ -489,8 +546,8 @@ public class GateActivity extends Activity {
 
     /** 输入框：常态浅灰、聚焦白色 + 藏青描边 */
     private Drawable inputDrawable() {
-        GradientDrawable normal = roundDrawable(INPUT_BG, dp(15), INPUT_BORDER);
-        GradientDrawable focused = roundDrawable(Color.WHITE, dp(15), 0);
+        GradientDrawable normal = roundDrawable(INPUT_BG, dp(16), INPUT_BORDER);
+        GradientDrawable focused = roundDrawable(Color.WHITE, dp(16), 0);
         focused.setStroke(dp(2), ACCENT);
         StateListDrawable sld = new StateListDrawable();
         sld.addState(new int[]{android.R.attr.state_focused}, focused);
@@ -502,10 +559,10 @@ public class GateActivity extends Activity {
     private Drawable buttonDrawable() {
         GradientDrawable normal = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT, new int[]{ACCENT, ACCENT2});
-        normal.setCornerRadius(dp(18));
+        normal.setCornerRadius(dp(16));
         GradientDrawable pressed = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT, new int[]{ACCENT_DARK, ACCENT});
-        pressed.setCornerRadius(dp(18));
+        pressed.setCornerRadius(dp(16));
         StateListDrawable sld = new StateListDrawable();
         sld.addState(new int[]{android.R.attr.state_pressed}, pressed);
         sld.addState(new int[]{}, normal);

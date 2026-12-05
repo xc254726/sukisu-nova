@@ -154,13 +154,6 @@ fun HomePagerMaterial(
                         customText(CustomTextKey.HOME_WARN_REQUIRE_MANAGER)
                     )
                 }
-                if (state.showLkmUpdate && state.showFullStatus) {
-                    WarningCard(
-                        message = customText(CustomTextKey.HOME_WARN_LKM_UPDATE),
-                        level = WarningLevel.Notice,
-                        onClick = actions.onInstallClick,
-                    )
-                }
             }
             if (state.showRootWarning) {
                 WarningCard(customText(CustomTextKey.HOME_WARN_ROOT_FAILED))
@@ -173,7 +166,6 @@ fun HomePagerMaterial(
             }
             StatsRow(state = state, actions = actions)
             InfoCard(systemInfo = state.systemInfo, showFullStatus = state.showFullStatus)
-            SupportLinks(onOpenUrl = actions.onOpenUrl)
             Spacer(
                 Modifier.height(
                     bottomInnerPadding + if (!Natives.isFullFeatured())
@@ -598,39 +590,6 @@ private fun WarningCard(
 }
 
 @Composable
-private fun SupportLinks(
-    onOpenUrl: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val learnMoreUrl = stringResource(R.string.home_learn_kernelsu_url)
-
-    SegmentedColumn(modifier = modifier.fillMaxWidth()) {
-        item {
-            SegmentedListItem(
-                onClick = { onOpenUrl("https://patreon.com/weishu") },
-                headlineContent = { Text(stringResource(R.string.home_support_title)) },
-                supportingContent = { Text(stringResource(R.string.home_support_content)) },
-                leadingContent = {
-                    IconTile(Icons.Filled.VolunteerActivism, stringResource(R.string.home_support_title))
-                },
-                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
-            )
-        }
-        item {
-            SegmentedListItem(
-                onClick = { onOpenUrl(learnMoreUrl) },
-                headlineContent = { Text(stringResource(R.string.home_learn_kernelsu)) },
-                supportingContent = { Text(stringResource(R.string.home_click_to_learn_kernelsu)) },
-                leadingContent = {
-                    IconTile(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.home_learn_kernelsu))
-                },
-                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
-            )
-        }
-    }
-}
-
-@Composable
 private fun SpecSheet(
     rows: List<Pair<String, String>>,
     modifier: Modifier = Modifier,
@@ -804,7 +763,6 @@ private fun HomeScreenPreviewContent(
                 actions = actions
             )
             InfoCard(previewSystemInfo.copy(selinuxStatus = selinuxStatus), showFullStatus = true)
-            SupportLinks(onOpenUrl = {})
         }
     }
 }

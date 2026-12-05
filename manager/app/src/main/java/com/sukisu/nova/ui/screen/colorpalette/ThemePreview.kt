@@ -618,8 +618,6 @@ private fun MiuixPreviewScreen(spec: ThemePreviewSpec, modifier: Modifier = Modi
                 MiuixPreviewHeroCard(spec)
             }
             MiuixPreviewStatsRow()
-            MiuixPreviewNoticeCard()
-            MiuixPreviewLinksCard()
             MiuixPreviewSpecCard()
             Spacer(Modifier.weight(1f))
         }
@@ -867,32 +865,6 @@ private fun MiuixPreviewImmersiveStatus(spec: ThemePreviewSpec) {
 }
 
 @Composable
-private fun MiuixPreviewNoticeCard() {
-    val colors = MiuixTheme.colorScheme
-    AppCard(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.defaultColors(
-            color = backgroundAwareColor(colors.tertiaryContainer),
-            contentColor = colors.onTertiaryContainer,
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MiuixText(
-                text = stringResource(R.string.home_lkm_update_available),
-                fontSize = 11.sp,
-                color = colors.onTertiaryContainer,
-                maxLines = 2,
-            )
-        }
-    }
-}
-
-@Composable
 private fun MiuixPreviewSpecCard() {
     val colors = MiuixTheme.colorScheme
     val rows = listOf(
@@ -976,39 +948,6 @@ private fun MiuixPreviewStatsRow() {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MiuixPreviewLinksCard() {
-    val colors = MiuixTheme.colorScheme
-    AppCard(
-        modifier = Modifier.fillMaxWidth(),
-        colors = backgroundAwareCardColors(),
-    ) {
-        ArrowPreference(
-            title = stringResource(R.string.home_support_title),
-            startAction = {
-                MiuixIcon(
-                    imageVector = Icons.Filled.VolunteerActivism,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 6.dp),
-                    tint = colors.onBackground,
-                )
-            },
-        )
-        HorizontalDivider()
-        ArrowPreference(
-            title = stringResource(R.string.home_learn_kernelsu),
-            startAction = {
-                MiuixIcon(
-                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 6.dp),
-                    tint = colors.onBackground,
-                )
-            },
-        )
     }
 }
 
@@ -1145,8 +1084,6 @@ private fun MaterialPreviewScreen(spec: ThemePreviewSpec, modifier: Modifier = M
                 MaterialPreviewHeroCard(spec)
             }
             MaterialPreviewStatsRow()
-            MaterialPreviewNoticeCard()
-            MaterialPreviewLinksCard()
             MaterialPreviewSpecCard()
             Spacer(Modifier.weight(1f))
         }
@@ -1426,30 +1363,6 @@ private fun MaterialPreviewStatsRow() {
 }
 
 @Composable
-private fun MaterialPreviewNoticeCard() {
-    val colors = MaterialTheme.colorScheme
-    MaterialSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = backgroundAwareColor(colors.tertiaryContainer),
-        contentColor = colors.onTertiaryContainer,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MaterialText(
-                text = stringResource(R.string.home_lkm_update_available),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
-            )
-        }
-    }
-}
-
-@Composable
 private fun MaterialPreviewSpecCard() {
     val colors = MaterialTheme.colorScheme
     val rows = listOf(
@@ -1490,40 +1403,6 @@ private fun MaterialPreviewSpecCard() {
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun MaterialPreviewLinksCard() {
-    SegmentedColumn(modifier = Modifier.fillMaxWidth()) {
-        item {
-            SegmentedListItem(
-                headlineContent = { MaterialText(stringResource(R.string.home_support_title)) },
-                leadingContent = {
-                    IconTile(Icons.Filled.VolunteerActivism, null)
-                },
-                trailingContent = {
-                    MaterialIcon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                    )
-                },
-            )
-        }
-        item {
-            SegmentedListItem(
-                headlineContent = { MaterialText(stringResource(R.string.home_learn_kernelsu)) },
-                leadingContent = {
-                    IconTile(Icons.AutoMirrored.Filled.MenuBook, null)
-                },
-                trailingContent = {
-                    MaterialIcon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                    )
-                },
-            )
         }
     }
 }

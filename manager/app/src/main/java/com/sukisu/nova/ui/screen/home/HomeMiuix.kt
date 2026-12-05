@@ -174,13 +174,6 @@ fun HomePagerMiuix(
                                     customText(CustomTextKey.HOME_WARN_REQUIRE_MANAGER)
                                 )
                             }
-                            if (state.showLkmUpdate && state.showFullStatus) {
-                                WarningCard(
-                                    message = customText(CustomTextKey.HOME_WARN_LKM_UPDATE),
-                                    level = WarningLevel.Notice,
-                                    onClick = actions.onInstallClick,
-                                )
-                            }
                         }
                         if (state.showRootWarning) {
                             WarningCard(customText(CustomTextKey.HOME_WARN_ROOT_FAILED))
@@ -198,10 +191,6 @@ fun HomePagerMiuix(
                         InfoCard(
                             systemInfo = state.systemInfo,
                             showFullStatus = state.showFullStatus,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        SupportLinks(
-                            onOpenUrl = actions.onOpenUrl,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(
@@ -578,46 +567,6 @@ private fun StatsRow(
 }
 
 @Composable
-private fun SupportLinks(
-    onOpenUrl: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val learnMoreUrl = stringResource(R.string.home_learn_kernelsu_url)
-
-    AppCard(
-        modifier = modifier,
-        colors = backgroundAwareCardColors(),
-    ) {
-        ArrowPreference(
-            title = stringResource(R.string.home_support_title),
-            summary = stringResource(R.string.home_support_content),
-            startAction = {
-                Icon(
-                    imageVector = Icons.Filled.VolunteerActivism,
-                    contentDescription = stringResource(R.string.home_support_title),
-                    modifier = Modifier.padding(end = 6.dp),
-                    tint = colorScheme.onBackground,
-                )
-            },
-            onClick = { onOpenUrl("https://opencollective.com/SukiSU-Ultra") },
-        )
-        ArrowPreference(
-            title = stringResource(R.string.home_learn_kernelsu),
-            summary = stringResource(R.string.home_click_to_learn_kernelsu),
-            startAction = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                    contentDescription = stringResource(R.string.home_learn_kernelsu),
-                    modifier = Modifier.padding(end = 6.dp),
-                    tint = colorScheme.onBackground,
-                )
-            },
-            onClick = { onOpenUrl(learnMoreUrl) },
-        )
-    }
-}
-
-@Composable
 private fun SpecSheet(
     rows: List<Pair<String, String>>,
     modifier: Modifier = Modifier,
@@ -795,10 +744,6 @@ private fun HomeScreenPreviewContent(
             InfoCard(
                 systemInfo = previewSystemInfo.copy(selinuxStatus = selinuxStatus),
                 showFullStatus = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            SupportLinks(
-                onOpenUrl = {},
                 modifier = Modifier.fillMaxWidth(),
             )
         }
