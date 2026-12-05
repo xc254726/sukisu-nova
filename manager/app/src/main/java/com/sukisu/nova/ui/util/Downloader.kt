@@ -58,7 +58,7 @@ fun checkNewVersion(): LatestVersionInfo = checkReleaseVersion("latest", isCi = 
 fun checkNewCiVersion(): LatestVersionInfo = checkReleaseVersion("tags/manager-ci", isCi = true)
 
 private const val RELEASE_API =
-    "https://git.zako.shirkneko.top:20004/api/v1/repos/shirkneko/SukiSU/releases"
+    "https://api.github.com/repos/xc254726/sukisu-nova/releases"
 
 private fun checkReleaseVersion(endpoint: String, isCi: Boolean): LatestVersionInfo {
     if (!isNetworkAvailable(ksuApp)) return LatestVersionInfo()
@@ -77,7 +77,7 @@ private fun checkReleaseVersion(endpoint: String, isCi: Boolean): LatestVersionI
                     ?.groupValues?.get(1)?.toLongOrNull() ?: return LatestVersionInfo()
                 val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: return LatestVersionInfo()
                 val apkPattern = Regex(
-                    """^SukiSU_Nova_.+_${versionCode}-${Regex.escape(abi)}-release\.apk$"""
+                    """^chen_v.+_${versionCode}-${Regex.escape(abi)}-release\.apk$"""
                 )
                 val apk = (0 until assets.length()).asSequence()
                     .mapNotNull { assets.optJSONObject(it) }
@@ -87,13 +87,13 @@ private fun checkReleaseVersion(endpoint: String, isCi: Boolean): LatestVersionI
                         return LatestVersionInfo()
                     }
                 val downloadUrl = apk.optString("browser_download_url")
-                    .takeIf { it.startsWith("https://git.zako.shirkneko.top:20004/shirkneko/SukiSU/releases/download/manager-ci/") }
+                    .takeIf { it.startsWith("https://github.com/xc254726/sukisu-nova/releases/download/") }
                     ?: return LatestVersionInfo()
                 return LatestVersionInfo(versionCode, downloadUrl, changelog)
             }
             val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: return LatestVersionInfo()
-            val archPattern = Regex("""^SukiSU_Nova_v(.+?)_(\d+)-${Regex.escape(abi)}-release\.apk$""")
-            val universalPattern = Regex("""^SukiSU_Nova_v(.+?)_(\d+)-release\.apk$""")
+            val archPattern = Regex("""^chen_v(.+?)_(\d+)-${Regex.escape(abi)}-release\.apk$""")
+            val universalPattern = Regex("""^chen_v(.+?)_(\d+)-release\.apk$""")
             val apkAssets = (0 until assets.length()).map { assets.getJSONObject(it) }
             // Prefer the device-specific asset, falling back to an actual universal APK only.
             for (pattern in listOf(archPattern, universalPattern)) {

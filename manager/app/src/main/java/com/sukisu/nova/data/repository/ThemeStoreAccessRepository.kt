@@ -108,7 +108,7 @@ class ThemeStoreAccessRepository internal constructor(
         }
         if(saved==null && configured.startsWith("sa_")) return@synchronized configured
         val rotating=saved!=null
-        val payload=if(saved!=null) json.encodeToString(mapOf("refreshToken" to saved.refreshToken)) else json.encodeToString(mapOf("name" to "SukiSU Android"))
+        val payload=if(saved!=null) json.encodeToString(mapOf("refreshToken" to saved.refreshToken)) else json.encodeToString(mapOf("name" to "chen Android"))
         val request=Request.Builder().url(base+if(rotating)"client/refresh" else "client/access")
             .header("X-Requested-With","SukiSUThemeAdmin").header("Cache-Control","no-store")
             .post(payload.toRequestBody("application/json".toMediaType()))
