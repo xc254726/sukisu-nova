@@ -9,7 +9,7 @@ on:
       kmi_list:
         description: '要构建的 KMI，逗号分隔'
         required: false
-        default: 'android15-6.6,android16-6.12'
+        default: 'android12-5.10,android13-5.10,android13-5.15,android14-5.15,android14-6.1,android15-6.6,android16-6.12,android17-6.18'
   push:
     tags:
       - 'v*'
@@ -34,8 +34,14 @@ jobs:
       fail-fast: false
       matrix:
         kmi:
+          - android12-5.10
+          - android13-5.10
+          - android13-5.15
+          - android14-5.15
+          - android14-6.1
           - android15-6.6
           - android16-6.12
+          - android17-6.18
     steps:
       - uses: actions/checkout@v4
 
