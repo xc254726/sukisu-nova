@@ -1748,7 +1748,5 @@
     <string name="builtin_zygisk_opt_lsplt">使用 LSPLT 进行 PLT Hook</string>
     <string name="builtin_zygisk_opt_lsplt_summary">关闭时使用 ByteHook，开启时使用 LSPLT。</string>
     <string name="autoinput_title">监听</string>
-    <string name="license_title">卡密</string>
-    <string name="license_entry_summary">激活卡密、查看到期时间</string>
     <string name="autoinput_entry_summary">进入指定应用时自动填入内容</string>
 </resources>

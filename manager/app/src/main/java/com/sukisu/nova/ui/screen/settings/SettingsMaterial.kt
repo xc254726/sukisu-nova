@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.DisplaySettings
-import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Fence
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Info
@@ -184,17 +183,6 @@ fun SettingPagerMaterial(
                             headlineContent = { Text(stringResource(id = R.string.autoinput_title)) },
                             supportingContent = { Text(stringResource(id = R.string.autoinput_entry_summary)) },
                             leadingContent = { IconTile(Icons.Filled.Edit, stringResource(id = R.string.autoinput_title)) },
-                            trailingContent = {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
-                            },
-                        )
-                    }
-                    add {
-                        SegmentedListItem(
-                            onClick = actions.onOpenLicense,
-                            headlineContent = { Text(stringResource(id = R.string.license_title)) },
-                            supportingContent = { Text(stringResource(id = R.string.license_entry_summary)) },
-                            leadingContent = { IconTile(Icons.Filled.VpnKey, stringResource(id = R.string.license_title)) },
                             trailingContent = {
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
                             },

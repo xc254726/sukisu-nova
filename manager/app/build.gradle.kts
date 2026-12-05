@@ -259,6 +259,8 @@ dependencies {
     implementation(libs.lsposed.cxx)
 
     implementation(libs.hiddenapibypass)
+    // 卡密网关：本地生成收款二维码
+    implementation("com.google.zxing:core:3.5.3")
 
     implementation(libs.miuix.ui)
     implementation(libs.miuix.icons)

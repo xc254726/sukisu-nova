@@ -186,9 +186,6 @@ sealed interface Route : NavKey, Parcelable {
     @Serializable
     data object AutoInput : Route
 
-    @Parcelize
-    @Serializable
-    data object License : Route
 
     
     @Parcelize

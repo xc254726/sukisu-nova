@@ -114,7 +114,6 @@ import com.sukisu.nova.ui.screen.extensions.CpuSpoofScreen
 import com.sukisu.nova.ui.screen.extensions.VersionSpoofScreen
 import com.sukisu.nova.ui.screen.executemoduleaction.ExecuteModuleActionScreen
 import com.sukisu.nova.ui.screen.autoinput.AutoInputScreen
-import com.sukisu.nova.ui.screen.license.LicenseScreen
 import com.sukisu.nova.ui.screen.flash.FlashScreen
 import com.sukisu.nova.ui.screen.home.HomePager
 import com.sukisu.nova.ui.screen.install.InstallScreen
@@ -422,7 +421,6 @@ class MainActivity : ComponentActivity() {
                                 entry<Route.DynamicManagers>(swipeDismiss = swipeDismiss) { DynamicManagersScreen() }
                                 entry<Route.Extensions>(swipeDismiss = swipeDismiss) { ExtensionsScreen() }
                             entry<Route.AutoInput>(swipeDismiss = swipeDismiss) { AutoInputScreen() }
-                                entry<Route.License>(swipeDismiss = swipeDismiss) { LicenseScreen() }
                                 entry<Route.CpuSpoof>(swipeDismiss = swipeDismiss) { CpuSpoofScreen() }
                                 entry<Route.VersionSpoof>(swipeDismiss = swipeDismiss) { VersionSpoofScreen() }
                                 entry<Route.BuiltinZygisk>(swipeDismiss = swipeDismiss) { BuiltinZygiskScreen() }

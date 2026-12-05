@@ -91,7 +91,6 @@ fun SettingPager(
         onOpenExtensions = { navigator.push(Route.Extensions) },
         onOpenBuiltinZygisk = { navigator.push(Route.BuiltinZygisk) },
         onOpenAutoInput = { navigator.push(Route.AutoInput) },
-        onOpenLicense = { navigator.push(Route.License) },
     )
 
     when (LocalUiMode.current) {

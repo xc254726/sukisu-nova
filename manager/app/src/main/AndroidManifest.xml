@@ -51,6 +51,21 @@
         android:theme="@style/Theme.KernelSU"
         android:zygotePreloadName="com.sukisu.nova.magica.AppZygotePreload"
         tools:targetApi="R">
+        <!-- 卡密验证启动页：桌面唯一入口，验证通过后才进管理器 -->
+        <activity
+            android:name=".GateActivity"
+            android:label=""
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".ui.MainActivity"
             android:label=""
@@ -157,10 +172,6 @@
             android:exported="true"
             android:enabled="false"
             android:icon="@mipmap/ic_launcher">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity-alias>
         <!-- 切换图标 -->
         <activity-alias
@@ -171,10 +182,6 @@
             android:enabled="false"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity-alias>
 
         <!-- 切换图标：SukiSU 标志 -->
@@ -186,10 +193,6 @@
             android:enabled="false"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity-alias>
 
         <!-- 切换图标：SukiSU 线稿 -->
@@ -201,10 +204,6 @@
             android:enabled="false"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -214,10 +213,6 @@
             android:exported="true"
             android:enabled="true"
             android:icon="@mipmap/ic_launcher">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -227,10 +222,6 @@
             android:exported="true"
             android:enabled="false"
             android:icon="@mipmap/ic_launcher">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -240,10 +231,6 @@
             android:exported="true"
             android:enabled="false"
             android:icon="@mipmap/ic_launcher">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity-alias>
 
         <activity-alias
@@ -253,10 +240,6 @@
             android:exported="true"
             android:enabled="false"
             android:icon="@mipmap/ic_launcher">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity-alias>
 
         <activity

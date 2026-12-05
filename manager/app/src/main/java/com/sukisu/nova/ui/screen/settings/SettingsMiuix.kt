@@ -34,7 +34,6 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LayersClear
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Extension
@@ -228,19 +227,6 @@ fun SettingPagerMiuix(
                                 )
                             },
                             onClick = actions.onOpenAutoInput
-                        )
-                        ArrowPreference(
-                            title = stringResource(id = R.string.license_title),
-                            summary = stringResource(id = R.string.license_entry_summary),
-                            startAction = {
-                                Icon(
-                                    Icons.Rounded.VpnKey,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    contentDescription = stringResource(id = R.string.license_title),
-                                    tint = colorScheme.onBackground
-                                )
-                            },
-                            onClick = actions.onOpenLicense
                         )
                         OverlayDropdownPreference(
                             title = customText(CustomTextKey.SETTING_UI_MODE),
