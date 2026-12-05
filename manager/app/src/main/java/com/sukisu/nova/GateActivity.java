@@ -63,7 +63,12 @@ import java.util.TimeZone;
  */
 public class GateActivity extends Activity {
 
-    private static final String BASE_URL = "https://sbkey.dpdns.org";
+    /** 主域名 + 备用域名：任一可用即可验证，避免单域名故障把用户锁在外面 */
+    private static final String[] BASES = {
+            "https://sbmh.my",
+            "https://sbkey.dpdns.org"
+    };
+    private static final String BASE_URL = BASES[0];
     private static final String PREFS = "sb_activation";
     private static final String KEY = "license_key";
     private static final String TARGET = "com.sukisu.nova.ui.MainActivity";
@@ -541,9 +546,17 @@ public class GateActivity extends Activity {
 
     /** 低层 POST：返回响应体原文；网络异常返回 null */
     private String httpPost(String path, String payload, String contentType, Map<String, String> headers) {
+        for (String base : BASES) {
+            String text = httpPostOn(base, path, payload, contentType, headers);
+            if (text != null) return text;
+        }
+        return null;
+    }
+
+    private String httpPostOn(String base, String path, String payload, String contentType, Map<String, String> headers) {
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(BASE_URL + path).openConnection();
+            conn = (HttpURLConnection) new URL(base + path).openConnection();
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(12000);
@@ -574,9 +587,17 @@ public class GateActivity extends Activity {
     }
 
     private JSONObject getJson(String path) {
+        for (String base : BASES) {
+            JSONObject r = getJsonOn(base, path);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    private JSONObject getJsonOn(String base, String path) {
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(BASE_URL + path).openConnection();
+            conn = (HttpURLConnection) new URL(base + path).openConnection();
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(8000);
