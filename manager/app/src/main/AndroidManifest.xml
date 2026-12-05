@@ -3,6 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 监听页要列出全部已安装应用（含被 ROM 标成系统应用的日常 app），
+         Android 11+ 不声明这个权限，getInstalledPackages 只会返回寥寥几个可见包。 -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
     <!-- Android 17 blocks LAN access for targetSdk 37+ until the user grants
          the Nearby devices runtime permission; the assistant also talks to
          local inference servers, including loopback servers in other apps. -->
@@ -34,6 +38,11 @@
         <intent>
             <action android:name="com.android.camera.action.CROP" />
             <data android:mimeType="image/*" />
+        </intent>
+        <!-- 监听页靠它判断「哪些包有桌面图标」，包可见性收窄时也要能查到。 -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 

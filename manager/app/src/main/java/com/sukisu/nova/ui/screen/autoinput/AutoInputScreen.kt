@@ -212,6 +212,8 @@ private fun loadPmApps(context: Context): List<PmApp> {
         ).mapNotNull { it.activityInfo?.packageName }.toSet()
     }.getOrDefault(emptySet())
 
+    // 不做过滤：ROM 把很多日常 app 标成系统应用（realme 上尤其多），
+    // 在这里过滤会让列表只剩寥寥几个。是否显示系统应用交给选择器里的开关。
     return pm.getInstalledPackages(0)
         .mapNotNull { info ->
             val ai = info.applicationInfo ?: return@mapNotNull null
@@ -223,9 +225,12 @@ private fun loadPmApps(context: Context): List<PmApp> {
                 launcher = info.packageName in launcherPkgs,
             )
         }
-        .filter { it.pkg != "android" }
-        .filter { it.launcher || !it.system }
-        .sortedWith(compareByDescending<PmApp> { it.launcher }.thenBy { it.label.lowercase() })
+        .filter { it.pkg != "android" && it.pkg != context.packageName }
+        .sortedWith(
+            compareByDescending<PmApp> { it.launcher }
+                .thenBy { it.system }
+                .thenBy { it.label.lowercase() },
+        )
 }
 
 private fun assetBase64(context: Context, name: String): String =
@@ -1087,9 +1092,16 @@ private fun AppPickerDialog(
 ) {
     var query by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf(selected.toSet()) }
-    val filtered = remember(query, apps) {
-        if (query.isBlank()) apps
-        else apps.filter {
+    // 默认只列「有桌面图标的 + 用户自己装的」；ROM 把常用 app 判成系统应用时，
+    // 勾上这个开关就能看到全部包。
+    var showSystem by remember { mutableStateOf(false) }
+    val base = remember(apps, showSystem) {
+        if (showSystem) apps else apps.filter { it.launcher || !it.system }
+    }
+    val systemCount = remember(apps) { apps.count { it.system } }
+    val filtered = remember(query, base) {
+        if (query.isBlank()) base
+        else base.filter {
             it.label.contains(query, ignoreCase = true) || it.pkg.contains(query, ignoreCase = true)
         }
     }
@@ -1101,11 +1113,28 @@ private fun AppPickerDialog(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("搜索") },
+                    label = { Text("搜索（${filtered.size}）") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showSystem = !showSystem }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Checkbox(
+                        checked = showSystem,
+                        onCheckedChange = { showSystem = it },
+                    )
+                    Text(
+                        "显示系统应用（$systemCount）",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
                 LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
                     items(filtered.size) { i ->
                         val app = filtered[i]
@@ -1126,7 +1155,7 @@ private fun AppPickerDialog(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(app.label, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
-                                    app.pkg,
+                                    if (app.system) "${app.pkg} · 系统" else app.pkg,
                                     fontSize = 10.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
