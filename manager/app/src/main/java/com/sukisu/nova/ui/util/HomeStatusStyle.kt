@@ -60,17 +60,17 @@ enum class HomeStatusAlignment(val value: String) {
 object HomeStatusStyle {
     const val SCALE_MIN = 0.5f
     const val SCALE_MAX = 3f
-    const val SCALE_DEFAULT = 1f
+    const val SCALE_DEFAULT = 0.81f
 
     /** Width of the image banner relative to the page content width. */
     const val WIDTH_MIN = 0.45f
     const val WIDTH_MAX = 1f
-    const val WIDTH_DEFAULT = 1f
+    const val WIDTH_DEFAULT = 0.6f
 
     /** Independent scale for the working-status pill. */
     const val PILL_SCALE_MIN = 0.5f
     const val PILL_SCALE_MAX = 1.5f
-    const val PILL_SCALE_DEFAULT = 1f
+    const val PILL_SCALE_DEFAULT = 0.96f
 
     val PillMinHeight = 46.dp
     val PillHorizontalPadding = 15.dp

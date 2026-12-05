@@ -88,7 +88,7 @@ public class GateActivity extends Activity {
     private static final int ACCENT_DARK = 0xFF23253A;
     private static final int INPUT_BG = 0xFFF5F6FA;
     private static final int INPUT_BORDER = 0xFFE6E7F0;
-    private static final int CARD_BORDER = 0xFFEDEEF5;
+    private static final int CARD_BORDER = 0xFFE6E7F1;
     private static final int ERROR = 0xFFD23B3B;
 
     private EditText input;
@@ -229,7 +229,7 @@ public class GateActivity extends Activity {
         plate.setShape(GradientDrawable.OVAL);
         plate.setColor(Color.WHITE);
         avatarWrap.setBackground(plate);
-        avatarWrap.setElevation(dp(8));
+        avatarWrap.setElevation(0f);
         avatarWrap.setPadding(dp(6), dp(6), dp(6), dp(6));
 
         ImageView avatar = new ImageView(this);
@@ -274,7 +274,8 @@ public class GateActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(roundDrawable(Color.WHITE, dp(26), CARD_BORDER));
-        card.setElevation(dp(6));
+        // 不要阴影：浅色背景上阴影会在四个圆角外侧留下灰圈，看起来像"重影"
+        card.setElevation(0f);
         card.setPadding(dp(22), dp(22), dp(22), dp(22));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);

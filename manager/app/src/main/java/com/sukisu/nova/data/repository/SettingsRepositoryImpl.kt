@@ -18,6 +18,7 @@ import com.sukisu.nova.ui.screen.module.ModuleNameSort
 import com.sukisu.nova.ui.screen.modulerepo.RepoSort
 import com.sukisu.nova.ui.util.ImageStorage
 import com.sukisu.nova.ui.util.HomeCardSticker
+import com.sukisu.nova.ui.util.HomeLayout
 import com.sukisu.nova.ui.util.HomeStatusStyle
 import com.sukisu.nova.ui.util.BuiltinAppIcons
 import com.sukisu.nova.ui.util.execKsud
@@ -30,6 +31,7 @@ import kotlinx.serialization.json.Json
 
 private const val SETTINGS_PREFS = "settings"
 private const val KEY_UI_DEFAULTS_ONCE = "ui_defaults_applied"
+private const val KEY_HOME_CARD_DEFAULTS_ONCE = "home_card_defaults_applied"
 private const val KEY_USE_SOFT_REBOOT = "soft_reboot"
 private const val KEY_AUTO_DELETE_MODULE_ZIP = "auto_delete_module_zip"
 private const val KEY_AUTO_DELETE_UPDATE_APK = "auto_delete_update_apk"
@@ -81,6 +83,18 @@ class SettingsRepositoryImpl : SettingsRepository {
                     putBoolean("enable_floating_bottom_bar_blur", true)
                     putBoolean("enable_navigation_badge", true)
                     putBoolean(KEY_UI_DEFAULTS_ONCE, true)
+                }
+            }
+            // 首页卡片默认值：沉浸布局 + 靠左 + 胶囊 96% / 状态区高度 81% / 宽度 60%。
+            // 同样只同步一次，之后以用户手动调整的为准。
+            if (!p.getBoolean(KEY_HOME_CARD_DEFAULTS_ONCE, false)) {
+                p.edit {
+                    putString(KEY_HOME_LAYOUT, HomeLayout.IMMERSIVE.value)
+                    putString(KEY_HOME_STATUS_ALIGNMENT, "start")
+                    putFloat(KEY_HOME_STATUS_SCALE, HomeStatusStyle.SCALE_DEFAULT)
+                    putFloat(KEY_HOME_PILL_SCALE, HomeStatusStyle.PILL_SCALE_DEFAULT)
+                    putFloat(KEY_HOME_STATUS_WIDTH_FRACTION, HomeStatusStyle.WIDTH_DEFAULT)
+                    putBoolean(KEY_HOME_CARD_DEFAULTS_ONCE, true)
                 }
             }
         }
@@ -257,7 +271,8 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putBoolean(KEY_HIDE_HOME_CARD_DECORATION, value) }
 
     override var homeLayout: String
-        get() = prefs.getString(KEY_HOME_LAYOUT, "classic") ?: "classic"
+        get() = prefs.getString(KEY_HOME_LAYOUT, HomeLayout.IMMERSIVE.value)
+            ?: HomeLayout.IMMERSIVE.value
         set(value) = prefs.edit { putString(KEY_HOME_LAYOUT, value) }
 
     override var homeStatusAlignment: String
