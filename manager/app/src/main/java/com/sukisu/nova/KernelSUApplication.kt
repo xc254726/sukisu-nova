@@ -56,6 +56,28 @@ class KernelSUApplication : Application(), ViewModelStoreOwner {
         }
     }
 
+    /**
+     * 兜底崩溃日志：写一份到 /sdcard/Android/data/<包名>/files/last-crash.txt。
+     * 只在排查闪退时用，正常路径不受影响。
+     */
+    private fun installCrashLogger() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            runCatching {
+                val sw = java.io.StringWriter()
+                throwable.printStackTrace(java.io.PrintWriter(sw))
+                val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+                    .format(java.util.Date())
+                val body = "time=$stamp\nthread=${thread.name}\n\n$sw"
+                Log.e(TAG, "uncaught exception", throwable)
+                val dir = getExternalFilesDir(null) ?: filesDir
+                dir.mkdirs()
+                File(dir, "last-crash.txt").writeText(body)
+            }
+            previous?.uncaughtException(thread, throwable)
+        }
+    }
+
     lateinit var okhttpClient: OkHttpClient
     private val appViewModelStore by lazy { ViewModelStore() }
     private val launcherRestoreScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -78,6 +100,7 @@ class KernelSUApplication : Application(), ViewModelStoreOwner {
     @RequiresApi(Build.VERSION_CODES.Q)
     override fun onCreate() {
         super.onCreate()
+        installCrashLogger()
         ksuApp = this
         if (AiFeatureBridge.isAvailable) AiFeatureBridge.install(ManagerAiHost(this))
 

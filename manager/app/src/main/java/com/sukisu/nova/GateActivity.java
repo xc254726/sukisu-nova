@@ -118,8 +118,13 @@ public class GateActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        applySystemBars();
-        setContentView(buildUi());
+        try {
+            applySystemBars();
+            setContentView(buildUi());
+        } catch (Throwable t) {
+            showFatal(t);
+            return;
+        }
 
         String saved = storedKey(this);
         if (saved != null && !saved.isEmpty()) {
@@ -139,29 +144,72 @@ public class GateActivity extends Activity {
      * 不这么处理时：浅色页面上状态栏是白字（几乎看不见）、手势条下面还会多一条灰带。
      */
     private void applySystemBars() {
-        Window window = getWindow();
-        window.setStatusBarColor(Color.TRANSPARENT);
-        window.setNavigationBarColor(Color.TRANSPARENT);
-        // 渐变画在窗口上，才能一路铺到状态栏和手势条下面（画在根布局上会被 insets 截断）
-        window.setBackgroundDrawable(new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG_TOP, BG_BOT}));
-        if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false);
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) {
-                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                controller.setSystemBarsAppearance(mask, mask);
+        try {
+            Window window = getWindow();
+            window.setStatusBarColor(Color.TRANSPARENT);
+            window.setNavigationBarColor(Color.TRANSPARENT);
+            // 渐变画在窗口上，才能一路铺到状态栏和手势条下面（画在根布局上会被 insets 截断）
+            window.setBackgroundDrawable(new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG_TOP, BG_BOT}));
+            if (Build.VERSION.SDK_INT >= 30) {
+                window.setDecorFitsSystemWindows(false);
+                WindowInsetsController controller = window.getInsetsController();
+                if (controller != null) {
+                    int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    controller.setSystemBarsAppearance(mask, mask);
+                }
+            } else {
+                int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                }
+                window.getDecorView().setSystemUiVisibility(flags);
             }
-        } else {
-            int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (Build.VERSION.SDK_INT >= 26) {
-                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        } catch (Throwable t) {
+            // 个别 ROM 对系统栏接口挑剔，装饰失败也不能把启动页拖崩
+            android.util.Log.w("GateActivity", "applySystemBars failed", t);
+        }
+    }
+
+    /** 启动页自身出错时把堆栈直接摊在屏幕上，方便一眼看出崩在哪 */
+    private void showFatal(Throwable t) {
+        String text;
+        try {
+            java.io.StringWriter sw = new java.io.StringWriter();
+            t.printStackTrace(new java.io.PrintWriter(sw));
+            text = "启动页出错（把这屏截图发我）\n\n" + sw;
+        } catch (Throwable ignored) {
+            text = "启动页出错: " + t;
+        }
+        try {
+            java.io.File dir = getExternalFilesDir(null);
+            if (dir != null) {
+                dir.mkdirs();
+                java.io.FileOutputStream fos =
+                        new java.io.FileOutputStream(new java.io.File(dir, "gate-crash.txt"));
+                fos.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                fos.close();
             }
-            window.getDecorView().setSystemUiVisibility(flags);
+        } catch (Throwable ignored) {
+            // 拿不到外部目录就只显示
+        }
+        try {
+            ScrollView sv = new ScrollView(this);
+            sv.setBackgroundColor(Color.WHITE);
+            TextView tv = new TextView(this);
+            tv.setText(text);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            tv.setTextColor(0xFF111111);
+            tv.setTextIsSelectable(true);
+            tv.setPadding(dp(16), dp(16), dp(16), dp(16));
+            sv.addView(tv);
+            setContentView(sv);
+        } catch (Throwable ignored) {
+            // 连兜底界面都建不出来就交给系统
         }
     }
 

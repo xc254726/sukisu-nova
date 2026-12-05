@@ -17,16 +17,4 @@
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
 
-    <!-- 卡密验证页：背景铺满到状态栏/导航栏下面，图标走深色，避免四周出现灰白色带 -->
-    <style name="Theme.Chen.Gate" parent="android:Theme.DeviceDefault.Light.NoActionBar">
-        <item name="android:windowBackground">#F7F8FC</item>
-        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="23">true</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
-        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="27">shortEdges</item>
-        <item name="android:windowActionModeOverlay">true</item>
-    </style>
-
 </resources>
