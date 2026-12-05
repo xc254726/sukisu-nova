@@ -340,14 +340,8 @@ class SettingsRepositoryImpl : SettingsRepository {
         }
         set(value) = prefs.edit { putString("ui_mode", value) }
 
-    // Fresh installations default to Material; upgrades that never picked a mode keep the previous Miuix default.
-    private fun initialUiMode(): String {
-        val freshInstall = runCatching {
-            val info = ksuApp.packageManager.getPackageInfo(ksuApp.packageName, 0)
-            info.firstInstallTime == info.lastUpdateTime
-        }.getOrDefault(false)
-        return if (freshInstall) UiMode.DEFAULT_VALUE else UiMode.Miuix.value
-    }
+    // 默认界面风格固定为 Miuix（新装和从未选过的升级用户都是这个）
+    private fun initialUiMode(): String = UiMode.DEFAULT_VALUE
 
     override var appLanguage: String
         get() = LocaleHelper.getCurrentLanguage(ksuApp)
