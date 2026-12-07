@@ -4,6 +4,8 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -20,6 +22,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
@@ -224,6 +227,10 @@ public class MainActivity extends Activity {
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(web, true);
 
+        // 卡密后台最常用的动作就是「复制卡密」，WebView 里 navigator.clipboard
+        // 常常不可用，这里挂一个原生桥兜底。
+        web.addJavascriptInterface(new Bridge(), "ChenNative");
+
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -234,6 +241,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 bar.setVisibility(View.GONE);
                 CookieManager.getInstance().flush();
+                injectCopyBridge(view);
             }
 
             @Override
@@ -305,8 +313,36 @@ public class MainActivity extends Activity {
         });
     }
 
-    private boolean handleUrl(Uri uri) {
-        if (uri == null) return false;
+    /** 给网页用的原生桥，目前只做复制。 */
+    private class Bridge {
+        @JavascriptInterface
+        public void copy(String text) {
+            if (text == null) return;
+            runOnUiThread(() -> copyToClipboard(text));
+        }
+    }
+
+    private void copyToClipboard(String text) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null) return;
+        cm.setPrimaryClip(ClipData.newPlainText("chen", text));
+        Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show();
+    }
+
+    /** 把 navigator.clipboard.writeText 接管到原生剪贴板。 */
+    private void injectCopyBridge(WebView view) {
+        String js = "(function(){try{"
+                + "if(!window.ChenNative)return;"
+                + "var w=function(t){try{window.ChenNative.copy(String(t))}catch(e){}};"
+                + "window.chenCopy=w;"
+                + "var p=navigator.clipboard;"
+                + "if(p&&p.writeText){var o=p.writeText.bind(p);"
+                + "p.writeText=function(t){w(t);try{return o(t)}catch(e){return Promise.resolve()}};}"
+                + "}catch(e){}})();";
+        view.evaluateJavascript(js, null);
+    }
+
+    private boolean handleUrl(Uri uri) {        if (uri == null) return false;
         String host = uri.getHost();
         String scheme = uri.getScheme();
         if (host != null && (host.equals(HOST_MAIN) || host.endsWith("." + HOST_MAIN))) {
