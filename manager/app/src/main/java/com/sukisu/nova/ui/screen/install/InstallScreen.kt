@@ -90,22 +90,13 @@ fun InstallScreen(
     val isStandaloneKpm = installMethod == null && canPatchKpm && kpmEnabled
     var kpmBootExpanded by rememberSaveable { mutableStateOf(false) }
     var kpmBootUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    // ColorOS / 一加 / OPPO / realme 的 oplus_secure_guard 会在内核里检测
-    // KernelSU 并主动重启，不屏蔽就是无限重启。这类设备默认开启屏蔽，
-    // 其余设备保持关闭（屏蔽错模块可能影响功能）。
-    val isOplusFamily = remember { isColorOS() }
-    var blockModulesEnabled by rememberSaveable { mutableStateOf(isOplusFamily) }
-    var blockModules by rememberSaveable {
-        mutableStateOf(if (isOplusFamily) DEFAULT_OPLUS_BLOCK_MODULES else "")
-    }
+    // oplus_secure_guard 等守护模块会在内核里检测 KernelSU 并主动重启，
+    // 不屏蔽就是无限重启。这里对所有设备默认开启屏蔽：名单里的模块在
+    // 非 OPPO 系设备上并不存在，内核侧会自动跳过，不会误伤。
+    var blockModulesEnabled by rememberSaveable { mutableStateOf(true) }
+    var blockModules by rememberSaveable { mutableStateOf(DEFAULT_OPLUS_BLOCK_MODULES) }
     var blockModulesPrefilled by rememberSaveable { mutableStateOf(false) }
-    // ColorOS 系设备即使关掉开关也保留守护模块屏蔽：不屏蔽必然重启循环，
-    // 内核侧还会对"被依赖的模块"自动跳过，所以强制兜底是安全的。
-    val effectiveBlockModules = when {
-        blockModulesEnabled -> blockModules
-        isOplusFamily -> DEFAULT_OPLUS_BLOCK_MODULES
-        else -> ""
-    }
+    val effectiveBlockModules = if (blockModulesEnabled) blockModules else ""
 
     // 首次安装时还没有 root，读不到 /proc/modules，所以 ColorOS 设备先用
     // 已知的两个守护模块兜底；有 root 后再用实际检测结果补全。
