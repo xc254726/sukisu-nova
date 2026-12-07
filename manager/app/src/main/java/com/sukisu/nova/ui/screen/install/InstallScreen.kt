@@ -48,6 +48,14 @@ import com.sukisu.nova.ui.component.dialog.DownloadDialog
 import com.sukisu.nova.ui.util.*
 import top.yukonga.miuix.kmp.basic.SnackbarHostState as MiuixSnackbarHostState
 
+/**
+ * OPPO/一加/realme（ColorOS/realme UI）上会检测 root 并触发重启的内核模块。
+ * 首次安装还没有 root，读不到 /proc/modules，所以直接给全量名单；
+ * 内核侧 modules.blocklist 会对"被其他模块依赖"的项自动跳过，不会误伤驱动。
+ */
+private const val DEFAULT_OPLUS_BLOCK_MODULES =
+    "oplus_secure_guard,oplus_secure_guard_new,vr,vklp,mkp"
+
 @Composable
 fun InstallScreen(
     preselectedKernelUri: Uri? = null
@@ -82,21 +90,36 @@ fun InstallScreen(
     val isStandaloneKpm = installMethod == null && canPatchKpm && kpmEnabled
     var kpmBootExpanded by rememberSaveable { mutableStateOf(false) }
     var kpmBootUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var blockModulesEnabled by rememberSaveable { mutableStateOf(false) }
-    var blockModules by rememberSaveable { mutableStateOf("") }
+    // ColorOS / 一加 / OPPO / realme 的 oplus_secure_guard 会在内核里检测
+    // KernelSU 并主动重启，不屏蔽就是无限重启。这类设备默认开启屏蔽，
+    // 其余设备保持关闭（屏蔽错模块可能影响功能）。
+    val isOplusFamily = remember { isColorOS() }
+    var blockModulesEnabled by rememberSaveable { mutableStateOf(isOplusFamily) }
+    var blockModules by rememberSaveable {
+        mutableStateOf(if (isOplusFamily) DEFAULT_OPLUS_BLOCK_MODULES else "")
+    }
     var blockModulesPrefilled by rememberSaveable { mutableStateOf(false) }
-    // Blocking a module the device needs can bootloop it, so nothing is
-    // blocked unless the user explicitly opts in.
-    val effectiveBlockModules = if (blockModulesEnabled) blockModules else ""
+    // ColorOS 系设备即使关掉开关也保留守护模块屏蔽：不屏蔽必然重启循环，
+    // 内核侧还会对"被依赖的模块"自动跳过，所以强制兜底是安全的。
+    val effectiveBlockModules = when {
+        blockModulesEnabled -> blockModules
+        isOplusFamily -> DEFAULT_OPLUS_BLOCK_MODULES
+        else -> ""
+    }
 
-    // Pre-fill the block list with the known anti-root modules actually loaded
-    // on this device, once. It only takes effect once the user opts in.
+    // 首次安装时还没有 root，读不到 /proc/modules，所以 ColorOS 设备先用
+    // 已知的两个守护模块兜底；有 root 后再用实际检测结果补全。
     LaunchedEffect(Unit) {
         if (!blockModulesPrefilled) {
             blockModulesPrefilled = true
-            val detected = getLoadedBlockableModules()
-            if (detected.isNotEmpty() && blockModules.isBlank()) {
-                blockModules = detected.joinToString(",")
+            // 首次安装没有 root，getRootShell 会返回空结果；这里再兜一层，
+            // 任何异常都不能让安装页崩掉。
+            val detected = runCatching { getLoadedBlockableModules() }.getOrDefault(emptyList())
+            if (detected.isNotEmpty()) {
+                val merged = (parseBlockModules(blockModules) + detected).distinct()
+                if (merged.joinToString(",") != blockModules) {
+                    blockModules = merged.joinToString(",")
+                }
             }
         }
     }

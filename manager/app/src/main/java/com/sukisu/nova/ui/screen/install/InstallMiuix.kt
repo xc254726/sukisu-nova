@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.SdStorage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -109,6 +110,8 @@ internal fun InstallScreenMiuix(
 ) {
     val enableBlur = LocalEnableBlur.current
     val scrollBehavior = MiuixScrollBehavior()
+    // ColorOS / 一加 / OPPO / realme 需要屏蔽 oplus_secure_guard，提示文案单独一套
+    val oplusFamily = remember { com.sukisu.nova.ui.util.isColorOS() }
     val backdrop = rememberBlurBackdrop(enableBlur)
     val blurActive = backdrop != null
     val hasCustomBackground = LocalBackgroundImagePath.current.isNotEmpty()
@@ -364,7 +367,13 @@ internal fun InstallScreenMiuix(
                                 CheckboxPreference(
                                     title = stringResource(id = R.string.install_block_modules),
                                     checked = uiState.blockModulesEnabled,
-                                    summary = stringResource(id = R.string.install_block_modules_warning),
+                                    summary = stringResource(
+                                        id = if (oplusFamily) {
+                                            R.string.install_block_modules_oplus_note
+                                        } else {
+                                            R.string.install_block_modules_warning
+                                        }
+                                    ),
                                     onCheckedChange = actions.onSelectBlockModules
                                 )
                                 if (uiState.blockModulesEnabled) {

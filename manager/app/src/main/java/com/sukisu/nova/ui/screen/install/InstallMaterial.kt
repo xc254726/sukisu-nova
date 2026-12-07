@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -82,6 +83,9 @@ internal fun InstallScreenMaterial(
     snackBarHost: SnackbarHostState,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+
+    // ColorOS / 一加 / OPPO / realme 需要屏蔽 oplus_secure_guard，提示文案单独一套
+    val oplusFamily = remember { com.sukisu.nova.ui.util.isColorOS() }
 
     val isAbDevice by produceState(initialValue = false) {
         value = isAbDevice()
@@ -275,7 +279,13 @@ internal fun InstallScreenMaterial(
                 item(visible = uiState.advancedOptionsShown) {
                     SegmentedCheckboxItem(
                         title = stringResource(id = R.string.install_block_modules),
-                        summary = stringResource(id = R.string.install_block_modules_warning),
+                        summary = stringResource(
+                            id = if (oplusFamily) {
+                                R.string.install_block_modules_oplus_note
+                            } else {
+                                R.string.install_block_modules_warning
+                            }
+                        ),
                         checked = uiState.blockModulesEnabled,
                         onCheckedChange = actions.onSelectBlockModules,
                     )
