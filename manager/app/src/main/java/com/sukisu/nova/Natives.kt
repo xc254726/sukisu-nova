@@ -176,9 +176,12 @@ object Natives {
      *
      * 上游用 isFullFeatured() 当开关：内核 UAPI 和管理器对不上时，底栏和左右滑动
      * 一起关掉，结果用户卡在首页，连设置都进不去，反而没法去修内核。
-     * 只要 root 还在，就允许导航——页面在非 full 状态下本来就做了降级处理。
+     *
+     * 这里直接返回 true。原因：rootAvailable() 要等 root shell 探测完成，而底栏是
+     * 首帧组合时求值的、又没有包在 State 里，探测没就绪就永久不显示、也不会重组。
+     * 页面在非 full 状态下本来就是只读降级，导航永远可用没有副作用。
      */
-    fun canNavigate(): Boolean = isFullFeatured() || rootAvailable()
+    fun canNavigate(): Boolean = true
 
     fun isFullFeatured(): Boolean {
         val kernelFullVersion = getFullVersion()
