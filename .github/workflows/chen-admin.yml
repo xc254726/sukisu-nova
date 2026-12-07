@@ -1,0 +1,76 @@
+name: Build chen admin
+
+# 「尘」卡密后台 App：一个 WebView 壳，把 api.sbmh.my/admin 包成可安装的安卓应用。
+# 独立于面具那条线，只编 chen-admin 模块。
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'admin-v*'
+
+jobs:
+  build:
+    name: chen-admin APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Accept SDK licenses
+        run: |
+          set -eux
+          SDKM="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] && (yes | "$SDKM" --licenses >/dev/null || true) || true
+
+      - name: Write signing config
+        working-directory: ./chen-admin
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -eux
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "没有签名密钥，改用 debug 签名"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > key.jks
+          {
+            echo "KEYSTORE_FILE=key.jks"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+          } >> gradle.properties
+          ls -l key.jks
+
+      - name: Build APK
+        run: |
+          set -eux
+          chmod +x manager/gradlew
+          ./manager/gradlew --no-daemon -p chen-admin assembleRelease
+          find chen-admin/app/build/outputs/apk -name '*.apk' -exec ls -lh {} \;
+
+      - name: Collect
+        run: |
+          set -eux
+          mkdir -p out
+          APK=$(find chen-admin/app/build/outputs/apk/release -name '*.apk' | head -1)
+          cp "$APK" out/chen-admin.apk
+          ls -lh out
+          AAPT2="${ANDROID_HOME}/build-tools/36.0.0/aapt2"
+          [ -x "$AAPT2" ] || AAPT2=$(find "${ANDROID_HOME}/build-tools" -name aapt2 | sort -V | tail -1)
+          "$AAPT2" dump packagename out/chen-admin.apk
+          "$AAPT2" dump badging out/chen-admin.apk | grep -E "^application-label|^package" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chen-admin-apk
+          path: out/chen-admin.apk
+          if-no-files-found: error
