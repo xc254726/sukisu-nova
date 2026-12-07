@@ -171,6 +171,15 @@ object Natives {
      */
     fun isPreviewMode(): Boolean = !isManager && rootAvailable()
 
+    /**
+     * 导航能不能用。
+     *
+     * 上游用 isFullFeatured() 当开关：内核 UAPI 和管理器对不上时，底栏和左右滑动
+     * 一起关掉，结果用户卡在首页，连设置都进不去，反而没法去修内核。
+     * 只要 root 还在，就允许导航——页面在非 full 状态下本来就做了降级处理。
+     */
+    fun canNavigate(): Boolean = isFullFeatured() || rootAvailable()
+
     fun isFullFeatured(): Boolean {
         val kernelFullVersion = getFullVersion()
         return (kernelFullVersion != null && isVersionLessThan(kernelFullVersion, MINIMAL_SUPPORTED_KERNEL_FULL)) ||

@@ -61,8 +61,9 @@ fun BottomBarMiuix(
     navigationBadge: NavigationBadgeState,
     modifier: Modifier,
 ) {
-    val fullFeatured = Natives.isFullFeatured()
-    if (!fullFeatured) return
+    // 上游在 UAPI 不一致时会把整条导航藏掉，用户会卡在首页进不去任何页面。
+    // 只要 root 还能用，就允许导航：各页面在非 full 状态下是只读的，但能进去。
+    if (!Natives.canNavigate()) return
 
     val mainState = LocalMainPagerState.current
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current

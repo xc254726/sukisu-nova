@@ -595,7 +595,9 @@ fun MainScreen(
         PagerInterceptionMode.Native
     }
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor
-    var userScrollEnabled by remember(isFullFeatured) { mutableStateOf(isFullFeatured) }
+    // 同上：只要 root 在就允许左右滑动切页，别因为 UAPI 不一致把人锁死在首页。
+    val canNavigate = Natives.canNavigate()
+    var userScrollEnabled by remember(canNavigate) { mutableStateOf(canNavigate) }
 
     val enableNavigationBadge = LocalEnableNavigationBadge.current
     val badgeEnabled = enableNavigationBadge && isFullFeatured
