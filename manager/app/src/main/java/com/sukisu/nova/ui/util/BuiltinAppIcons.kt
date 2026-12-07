@@ -61,7 +61,13 @@ object BuiltinAppIcons {
         ),
     )
 
-    fun find(id: String?): BuiltinAppIcon = all.firstOrNull { it.id == id } ?: all.first()
+    /**
+     * 界面上可选的图标。chen 版只保留人像一套：原来的 KernelSU / SukiSU Logo /
+     * Line Art 三套图形已全部替换为 chen 头像，没必要再让用户选四张一样的图。
+     */
+    val visible: List<BuiltinAppIcon> = listOf(all.first())
+
+    fun find(id: String?): BuiltinAppIcon = visible.firstOrNull { it.id == id } ?: visible.first()
 
     
     fun apply(

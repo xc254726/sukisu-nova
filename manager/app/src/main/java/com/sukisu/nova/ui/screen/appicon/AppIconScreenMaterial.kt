@@ -188,7 +188,7 @@ private fun BuiltinIconSection(
         SectionTitle(stringResource(R.string.app_icon_builtin_section))
         TonalCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                AppIconGrid(BuiltinAppIcons.all) { icon ->
+                AppIconGrid(BuiltinAppIcons.visible) { icon ->
                     MaterialIconTile(
                         name = stringResource(icon.nameRes),
                         selected = icon.id == selectedId,

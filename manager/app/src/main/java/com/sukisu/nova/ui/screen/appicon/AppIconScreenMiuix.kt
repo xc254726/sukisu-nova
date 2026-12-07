@@ -212,7 +212,7 @@ private fun BuiltinIconCard(
                 color = colorScheme.onSurface,
             )
             Spacer(Modifier.height(12.dp))
-            AppIconGrid(BuiltinAppIcons.all) { icon ->
+            AppIconGrid(BuiltinAppIcons.visible) { icon ->
                 MiuixIconTile(
                     name = stringResource(icon.nameRes),
                     selected = icon.id == selectedId,
